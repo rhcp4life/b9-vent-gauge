@@ -46,6 +46,8 @@
 #include "yt.h"
 #include "AudiFont.h"
 #include "Arduino.h"
+//#include "RealityFont90.h"
+//#include "TekFont90.h"
 
 //#include <Adafruit_GFX.h>
 // For bitmap encoding: use Image2lcd, 16bit true colour, MSB First, RGB565, don't include head data, be sure to set max image size, save as .h file.
@@ -57,9 +59,15 @@ uint8_t ALS_ADDRESS = 0x3B;
 uint8_t read_touchpad_cmd[11] = {0xb5, 0xab, 0xa5, 0x5a, 0x0, 0x0, 0x0, 0x8};
 int tx = 0;
 int ty = 0;
+int k = 0;
 int touchX = 0;
 int touchY = 0;
+int touchType = 0;
+int touchXbuff[2];
+int screenNum = 0;
+int prevScreenNum = 0;
 int blLastY = 0;
+int blLastY2 = 0;
 int cx = -1;
 int cy = -1;
 int xpos[4] = {4, 48, 92, 136};
@@ -112,19 +120,32 @@ void draw()
 {
   
   sprite.fillSprite(TFT_BLACK);
+  sprite.fillRoundRect(20,30,10,120,4,TFT_SILVER);
+  if (touchX < 60){
+   nEthanol = map(touchY,0,180,0,180);
+  sprite.fillCircle(25,map(touchY,0,180,10,170),16,TFT_RED);
+  sprite.fillCircle(25,map(touchY,0,180,10,170),12,TFT_SILVER);
+  blLastY2 = touchY;
+   }
+  else{
+  sprite.fillCircle(25,map(blLastY2,0,180,10,170),16,TFT_RED);
+  sprite.fillCircle(25,map(blLastY2,0,180,10,170),12,TFT_SILVER);
+   
+  }
+  
+  
   sprite.setTextDatum(0);
   sprite.loadFont(fontH);
 
-  //switch (nEthanol) {
-    switch (map(touchX,0,640,0,180)){
+  switch (nEthanol) {
+    //switch (map(touchX,0,640,0,180)){
     case 0 ... 16:
        sprite.setTextColor(TFT_SILVER, TFT_BLACK);
        ethanolDisplay = "E " + String(nEthanol) + "%";
        break;
     case 17 ... 59:
        sprite.setTextColor(TFT_YELLOW, TFT_BLACK);
-       ethanolDisplay = "E " + String(touchX) + "%";
-       //ethanolDisplay = "E " + String(nEthanol) + "%";
+       ethanolDisplay = "E " + String(nEthanol) + "%";
        break;
     case 60 ... 100:
        sprite.setTextColor(TFT_DARKGREEN, TFT_BLACK);
@@ -144,24 +165,25 @@ void draw()
       sprite.setTextColor(TFT_BLUE, TFT_BLACK);
         ethanolDisplay = "invld";
      }
-  sprite.drawString(ethanolDisplay, 50, 45);
+  sprite.drawString(ethanolDisplay, 80, 45);
   sprite.unloadFont();
-  tempatureDisplay = String((tempatureF+100), 0) + "F";
+  tempatureDisplay = String((tempatureF), 0) + "*" + "F";
   sprite.setTextDatum(0);
   sprite.loadFont(fontH);
   sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-  sprite.drawString(tempatureDisplay, 320, 45);
+  sprite.drawString(tempatureDisplay, 350, 45);
   
   sprite.unloadFont();
 
   sprite.loadFont(fontM);
   sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-  xDisp = ("Touch Position X: " + String(touchX) + "  ");
-  yDisp = ("Touch Position Y: " + String(touchY));
+  xDisp = ("Touch X: " + String(touchX) + "  ");
+  yDisp = ("Touch Y: " + String(touchY) + " " + "tHeld: " + touch_held);
   sprite.drawString((xDisp + yDisp), 50, 8);
-  ptDisp = ("Pulse Time: " + String(pulse_time) + "  ");
-  pwDisp = ("Pulse Width: " + String(pulse_width));// + "  " + "Backlight: " + bl);
-  sprite.drawString((ptDisp + pwDisp), 50, 135);
+  ptDisp = ("Screen Num: " + String(screenNum) + "TouchX buff " + String(touchXbuff[0]) + ", "+ String(touchXbuff[1]));
+ // ptDisp = ("Pulse Time: " + String(pulse_time) + "  ");
+ // pwDisp = ("Pulse Width: " + String(pulse_width));// + "  " + "Backlight: " + bl);
+  sprite.drawString((ptDisp + pwDisp), 80, 135);
   sprite.unloadFont();
 
 
@@ -169,19 +191,21 @@ void draw()
   //sprite.setTextColor(TFT_BLACK,TFT_SILVER);
   sprite.fillRoundRect(600,30,10,120,4,TFT_SILVER);
   if (touchX > 600){
-  bl = map(touchY,5,180,255,50);
+  bl = map(touchY,5,180,255,5 );
   analogWriteResolution(8);
   analogWrite(TFT_BL,bl);
   sprite.fillCircle(605,map(touchY,0,180,10,170),16,TFT_BLUE);
-  sprite.fillCircle(605,map(touchY,0,180,10,170),14,TFT_SILVER);
+  sprite.fillCircle(605,map(touchY,0,180,10,170),12,TFT_SILVER);
   blLastY = touchY;
    }
   else{
    
-     sprite.fillCircle(605,map(blLastY,0,180,10,170),16,TFT_BLUE);
-  sprite.fillCircle(605,map(blLastY,0,180,10,170),14,TFT_SILVER);
+  sprite.fillCircle(605,map(blLastY,0,180,10,170),16,TFT_BLUE);
+  sprite.fillCircle(605,map(blLastY,0,180,10,170),12,TFT_SILVER);
    
   }
+
+
   //sprite.drawString("+",610,30,1);
   // sprite.unloadFont();
 
@@ -240,7 +264,6 @@ void IRAM_ATTR falling() {
 
 void getTouch()
 {
-  //if (touch_held == true) return;       // Check if touch is already being held, if so, return
 
   uint8_t buff[20] = {0};               // Initialize buffer to store data received from the touch sensor
   Wire.beginTransmission(ALS_ADDRESS);  // Begin I2C transmission to the touch sensor at ALS_ADDRESS
@@ -256,10 +279,10 @@ void getTouch()
   int type = 0;
 
   type = AXS_GET_GESTURE_TYPE(buff);    // Extract gesture type from buffer
-
+  touchType = type;
   pointX = AXS_GET_POINT_X(buff, 0);   // Extract X and Y coordinates of touch point
   pointY = AXS_GET_POINT_Y(buff, 0);
-
+  
   if (pointX > 640) pointX = 640;   // Limit X and Y coordinates to screen dimensions
   if (pointY > 180) pointY = 180;
 
@@ -268,6 +291,26 @@ void getTouch()
   ty = map(pointY, 180, 0, 0, 180);
   touchX = tx;
   touchY = ty;
+  if (touch_held == true){ // return;       // Check if touch is already being held, if so then check for swipe direction 
+    switch (k){
+    case 0:
+     touchXbuff[0] = touchX;
+     k=1;
+     break;
+    case 1:
+     touchXbuff[1] = touchX;
+     k=2;
+     break;
+   case 2:
+     
+   break;
+   default:
+   k=0;
+   break;
+   }
+  }
+
+  
   for (int i = 0; i < 4; i++)       // Determine which button (if any) is being touched. Uses 4x4 array with fixed positions to return i position for both column and row.
   { if (tx > xpos[i] && tx < xpos[i] + 44)
       cx = i;
@@ -286,7 +329,7 @@ void getTouch()
 }
 
 void loop() {
-
+  prevScreenNum = screenNum;
   if (digitalRead(TOUCH_INT) == 0)
   {
     n++;
@@ -304,14 +347,35 @@ void loop() {
       touch_held = false;
       touch_timeout = time_out_reset;
     }
+  if (((touchXbuff[0]+30) < touchXbuff[1]) and (k == 2)){
+       if (screenNum == 0) {screenNum = 5;}
+       else {screenNum--;}
+       k = 0;
+       touchXbuff[0] = 0;
+       touchXbuff[1] = 0;
+     }
+   else if ((touchXbuff[0] > (touchXbuff[1]+30)) and (k == 2)){
+     if (screenNum == 5) {screenNum = 0;}
+     else {screenNum++;}
+       k = 0;
+       touchXbuff[0] = 0;
+       touchXbuff[1] = 0;
+     } 
+   else if (k == 2){
+       k = 0;
+       touchXbuff[0] = 0;
+       touchXbuff[1] = 0;
+   }
   }
-  
+  if (screenNum != prevScreenNum){
+    draw();
+  }
 
   tempatureF = map(pulse_width,1000,5000,-40,257);  
   ethanol = ((1000000 / pulse_time) - 50);
   nEthanol = round(ethanol);
   curTime = esp_timer_get_time();
-  if (curTime >= (prevTime + 3000000)) {
+  if (curTime >= (prevTime + 10000000)) {
     prevTime = curTime;
     draw();
   }
