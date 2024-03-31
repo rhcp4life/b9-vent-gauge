@@ -66,8 +66,8 @@ int touchType = 0;
 int touchXbuff[2];
 int screenNum = 0;
 int prevScreenNum = 0;
-int blLastY = 0;
-int blLastY2 = 0;
+int blLastY = 30;
+int blLastY2 = 30;
 int cx = -1;
 int cy = -1;
 int xpos[4] = {4, 48, 92, 136};
@@ -89,8 +89,8 @@ int PIN8 = 8;
 float tempatureF;
 float ethanol;
 int nEthanol;
-String ethanolDisplay= "null"; 
-String tempatureDisplay= "null"; 
+String ethanolDisplay = "null";
+String tempatureDisplay = "null";
 String xDisp;
 String yDisp;
 String ptDisp;
@@ -115,94 +115,131 @@ volatile int64_t pulse_width = 0;
 volatile int64_t prev_time = 0;
 volatile int64_t pulse_time = 0;
 
+void barGraph(int start_X, int start_Y, int wide, int high, int signalIn, int signalMax) {
+  int spacing;
+  int barWidth;
+  int barHeight;
+  int signalScale;
+  //set start location
+  //set Height and Length of Graph
+  //sprite.drawRoundRect(100, 5, 220, 40, 8, TFT_GREEN); // X, Y, W, H, Radius, Color
+  sprite.drawRoundRect(start_X, start_Y, wide, high, (high / 20), TFT_GREEN);
+  
+/////////////////////////////////////////////////////////////
+//Refactor this to be a 0-100 bar graph scaled per pixel 0-100. 
+//each color line should be unique to create a rainbow. 
+
+
+  //calcualte number of bars and width between
+  //total width 240, / 12 = 20, 20/5 = 2 spacing
+  barWidth = int(wide / 16) ;
+  spacing = int(barWidth / 5);
+  barHeight = int(high - (spacing * 2));
+  signalScale = map(signalIn, 0, signalMax, 0, 9) ;
+  if (signalScale > 9) {
+    signalScale = 9;
+  }
+  for (int i = 0 ; i < signalScale ; i++) {
+    if (i == 0) {
+      sprite.fillRoundRect((start_X + (spacing)), (start_Y + (spacing )), barWidth, barHeight, (spacing ), TFT_GREEN);
+    }
+    else {
+      sprite.fillRoundRect((start_X + spacing +(spacing * i)) + ( barWidth * i), (start_Y + (spacing )), barWidth, barHeight, (spacing ), TFT_GREEN);
+    }
+  }
+}
 
 void draw()
 {
-  
+
   sprite.fillSprite(TFT_BLACK);
-  sprite.fillRoundRect(20,30,10,120,4,TFT_SILVER);
-  if (touchX < 60){
-   nEthanol = map(touchY,0,180,0,180);
-  sprite.fillCircle(25,map(touchY,0,180,10,170),16,TFT_RED);
-  sprite.fillCircle(25,map(touchY,0,180,10,170),12,TFT_SILVER);
-  blLastY2 = touchY;
-   }
-  else{
-  sprite.fillCircle(25,map(blLastY2,0,180,10,170),16,TFT_RED);
-  sprite.fillCircle(25,map(blLastY2,0,180,10,170),12,TFT_SILVER);
-   
+  sprite.fillRoundRect(20, 30, 10, 120, 4, TFT_SILVER);
+  // if X touch is less than 60 adjust the left slider based on touch position.
+  if (touchX < 60 and touchX > 1) {
+    nEthanol = map(touchY, 0, 180, 0, 180);
+    sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 16, TFT_RED);
+    sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
+    //Sets last known left hand touch button.
+    blLastY2 = touchY;
   }
-  
-  
+  else { // keep slider circle at last know positon.
+    sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 16, TFT_RED);
+    sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 12, TFT_SILVER);
+
+  }
+
+  //set alignment of text to top right.
   sprite.setTextDatum(0);
   sprite.loadFont(fontH);
 
   switch (nEthanol) {
     //switch (map(touchX,0,640,0,180)){
     case 0 ... 16:
-       sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-       ethanolDisplay = "E " + String(nEthanol) + "%";
-       break;
+      sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+      ethanolDisplay = "E " + String(nEthanol) + "%";
+      break;
     case 17 ... 59:
-       sprite.setTextColor(TFT_YELLOW, TFT_BLACK);
-       ethanolDisplay = "E " + String(nEthanol) + "%";
-       break;
+      sprite.setTextColor(TFT_YELLOW, TFT_BLACK);
+      ethanolDisplay = "E " + String(nEthanol) + "%";
+      break;
     case 60 ... 100:
-       sprite.setTextColor(TFT_DARKGREEN, TFT_BLACK);
-        ethanolDisplay = "E " + String(nEthanol) + "%";
-        break;
+      sprite.setTextColor(TFT_DARKGREEN, TFT_BLACK);
+      ethanolDisplay = "E " + String(nEthanol) + "%";
+      break;
     case 101 ... 150:
       if (curTime >= 10000000) {
         sprite.setTextColor(TFT_RED, TFT_BLACK);
         ethanolDisplay = "E BAD";
       }
-      else{
+      else {
         sprite.setTextColor(TFT_SILVER, TFT_BLACK);
         ethanolDisplay = "eINIT";
-        }
-        break;
+      }
+      break;
     default:
       sprite.setTextColor(TFT_BLUE, TFT_BLACK);
-        ethanolDisplay = "invld";
-     }
+      ethanolDisplay = "invld";
+  }
   sprite.drawString(ethanolDisplay, 80, 45);
+ // barGraph(80, 2, 220, 40, nEthanol, 100);///////////////////////////////////////////////////
   sprite.unloadFont();
   tempatureDisplay = String((tempatureF), 0) + "*" + "F";
   sprite.setTextDatum(0);
   sprite.loadFont(fontH);
   sprite.setTextColor(TFT_SILVER, TFT_BLACK);
   sprite.drawString(tempatureDisplay, 350, 45);
-  
+
   sprite.unloadFont();
 
   sprite.loadFont(fontM);
   sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-  xDisp = ("Touch X: " + String(touchX) + "  ");
-  yDisp = ("Touch Y: " + String(touchY) + " " + "tHeld: " + touch_held);
-  sprite.drawString((xDisp + yDisp), 50, 8);
-  ptDisp = ("Screen Num: " + String(screenNum) + "TouchX buff " + String(touchXbuff[0]) + ", "+ String(touchXbuff[1]));
- // ptDisp = ("Pulse Time: " + String(pulse_time) + "  ");
- // pwDisp = ("Pulse Width: " + String(pulse_width));// + "  " + "Backlight: " + bl);
+  xDisp = ("      Ethanol Content                Fuel Temperature  ");
+  //xDisp = ("Touch X: " + String(touchX) + "  ");
+  //yDisp = ("Touch Y: " + String(touchY) + " " + "tHeld: " + touch_held);
+   sprite.drawString((xDisp + yDisp), 50, 8);
+  ptDisp = ("Screen Num: " + String(screenNum)) + "                AUDI B9 S5 ");// + String(touchXbuff[0]) + ", " + String(touchXbuff[1]));
+  // ptDisp = ("Pulse Time: " + String(pulse_time) + "  ");
+  // pwDisp = ("Pulse Width: " + String(pulse_width));// + "  " + "Backlight: " + bl);
   sprite.drawString((ptDisp + pwDisp), 80, 135);
   sprite.unloadFont();
 
 
   //sprite.loadFont(fontM);
   //sprite.setTextColor(TFT_BLACK,TFT_SILVER);
-  sprite.fillRoundRect(600,30,10,120,4,TFT_SILVER);
-  if (touchX > 600){
-  bl = map(touchY,5,180,255,5 );
-  analogWriteResolution(8);
-  analogWrite(TFT_BL,bl);
-  sprite.fillCircle(605,map(touchY,0,180,10,170),16,TFT_BLUE);
-  sprite.fillCircle(605,map(touchY,0,180,10,170),12,TFT_SILVER);
-  blLastY = touchY;
-   }
-  else{
-   
-  sprite.fillCircle(605,map(blLastY,0,180,10,170),16,TFT_BLUE);
-  sprite.fillCircle(605,map(blLastY,0,180,10,170),12,TFT_SILVER);
-   
+  sprite.fillRoundRect(600, 30, 10, 120, 4, TFT_SILVER);
+  if (touchX > 600) {
+    bl = map(touchY, 5, 180, 255, 5 );
+    analogWriteResolution(8);
+    analogWrite(TFT_BL, bl);
+    sprite.fillCircle(605, map(touchY, 0, 180, 10, 170), 16, TFT_BLUE);
+    sprite.fillCircle(605, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
+    blLastY = touchY;
+  }
+  else {
+
+    sprite.fillCircle(605, map(blLastY, 0, 180, 10, 170), 16, TFT_BLUE);
+    sprite.fillCircle(605, map(blLastY, 0, 180, 10, 170), 12, TFT_SILVER);
+
   }
 
 
@@ -235,7 +272,7 @@ void setup() {
   //ledcWrite(TFT_BL, 30);// pin, pulse width (a.k.a brightness 0-255)
   //bl = map(touchX,0,640,1,255);
   analogWriteResolution(8);
-  analogWrite(TFT_BL,200);
+  analogWrite(TFT_BL, 200);
 
   //ini touch screen
   pinMode(TOUCH_RES, OUTPUT);
@@ -247,6 +284,7 @@ void setup() {
   //init display
   axs15231_init();
   draw();
+  prevTime = esp_timer_get_time();
   curTime = esp_timer_get_time();
 }
 
@@ -282,7 +320,7 @@ void getTouch()
   touchType = type;
   pointX = AXS_GET_POINT_X(buff, 0);   // Extract X and Y coordinates of touch point
   pointY = AXS_GET_POINT_Y(buff, 0);
-  
+
   if (pointX > 640) pointX = 640;   // Limit X and Y coordinates to screen dimensions
   if (pointY > 180) pointY = 180;
 
@@ -291,26 +329,26 @@ void getTouch()
   ty = map(pointY, 180, 0, 0, 180);
   touchX = tx;
   touchY = ty;
-  if (touch_held == true){ // return;       // Check if touch is already being held, if so then check for swipe direction 
-    switch (k){
-    case 0:
-     touchXbuff[0] = touchX;
-     k=1;
-     break;
-    case 1:
-     touchXbuff[1] = touchX;
-     k=2;
-     break;
-   case 2:
-     
-   break;
-   default:
-   k=0;
-   break;
-   }
+  if (touch_held == true) { // return;       // Check if touch is already being held, if so then check for swipe direction
+    switch (k) {
+      case 0:
+        touchXbuff[0] = touchX;
+        k = 1;
+        break;
+      case 1:
+        touchXbuff[1] = touchX;
+        k = 2;
+        break;
+      case 2:
+
+        break;
+      default:
+        k = 0;
+        break;
+    }
   }
 
-  
+
   for (int i = 0; i < 4; i++)       // Determine which button (if any) is being touched. Uses 4x4 array with fixed positions to return i position for both column and row.
   { if (tx > xpos[i] && tx < xpos[i] + 44)
       cx = i;
@@ -347,35 +385,47 @@ void loop() {
       touch_held = false;
       touch_timeout = time_out_reset;
     }
-  if (((touchXbuff[0]+30) < touchXbuff[1]) and (k == 2)){
-       if (screenNum == 0) {screenNum = 5;}
-       else {screenNum--;}
-       k = 0;
-       touchXbuff[0] = 0;
-       touchXbuff[1] = 0;
-     }
-   else if ((touchXbuff[0] > (touchXbuff[1]+30)) and (k == 2)){
-     if (screenNum == 5) {screenNum = 0;}
-     else {screenNum++;}
-       k = 0;
-       touchXbuff[0] = 0;
-       touchXbuff[1] = 0;
-     } 
-   else if (k == 2){
-       k = 0;
-       touchXbuff[0] = 0;
-       touchXbuff[1] = 0;
-   }
+    if (((touchXbuff[0] + 30) < touchXbuff[1]) and (k == 2)) {
+      if (screenNum == 0) {
+        screenNum = 5;
+         delay(500);
+      }
+      else {
+        screenNum--;
+         delay(500);
+      }
+      k = 0;
+      touchXbuff[0] = 0;
+      touchXbuff[1] = 0;
+    }
+    else if ((touchXbuff[0] > (touchXbuff[1] + 30)) and (k == 2)) {
+      if (screenNum == 5) {
+        screenNum = 0;
+        delay(500);
+      }
+      else {
+        screenNum++;
+         delay(500);
+      }
+      k = 0;
+      touchXbuff[0] = 0;
+      touchXbuff[1] = 0;
+    }
+    else if (k == 2) {
+      k = 0;
+      touchXbuff[0] = 0;
+      touchXbuff[1] = 0;
+    }
   }
-  if (screenNum != prevScreenNum){
+  if (screenNum != prevScreenNum) {
     draw();
   }
 
-  tempatureF = map(pulse_width,1000,5000,-40,257);  
+  tempatureF = map(pulse_width, 1000, 5000, -40, 257);
   ethanol = ((1000000 / pulse_time) - 50);
   nEthanol = round(ethanol);
   curTime = esp_timer_get_time();
-  if (curTime >= (prevTime + 10000000)) {
+  if (curTime >= (prevTime + 2000000)) {
     prevTime = curTime;
     draw();
   }
