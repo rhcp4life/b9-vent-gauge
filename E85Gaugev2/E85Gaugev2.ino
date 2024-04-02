@@ -44,35 +44,44 @@
 #include "fontS.h"
 #include "fontT.h"
 #include "yt.h"
-#include "AudiFont.h"
+#include "Hemi90.h"
+#include "Hemi30.h"
 #include "Arduino.h"
-//#include "RealityFont90.h"
-//#include "TekFont90.h"
+
 
 //#include <Adafruit_GFX.h>
 // For bitmap encoding: use Image2lcd, 16bit true colour, MSB First, RGB565, don't include head data, be sure to set max image size, save as .h file.
 
 
 TFT_eSPI tft = TFT_eSPI(); // Constructer
+//Body of Code Displaying Data. Starting at Y45
 TFT_eSprite sprite = TFT_eSprite(&tft); //sprite Image to be diplsayed
+//Create headder above Sprite Body.
+TFT_eSprite header = TFT_eSprite(&tft); //Top Left Starting at 0,0 Max X 520, Y 45
+TFT_eSprite footer = TFT_eSprite(&tft); //Bottom Left Starting at 0,135 Max X 520, Y 180
+TFT_eSprite slider = TFT_eSprite(&tft);// Right Slider 60wide Starting at 520X Full Height
+TFT_eSprite settings = TFT_eSprite(&tft);// Far Right Menu 60 wide Starting at 580X Full Height
+//Create
 uint8_t ALS_ADDRESS = 0x3B;
 uint8_t read_touchpad_cmd[11] = {0xb5, 0xab, 0xa5, 0x5a, 0x0, 0x0, 0x0, 0x8};
 int tx = 0;
 int ty = 0;
 int k = 0;
+int j = 0;
+int m = 0;
 int touchX = 0;
 int touchY = 0;
 int touchType = 0;
 int touchXbuff[2];
+int touchYbuff[2];
+int touchYbuff2[5];
+int configMenu = 0;
 int screenNum = 0;
 int prevScreenNum = 0;
 int blLastY = 30;
 int blLastY2 = 30;
 int cx = -1;
 int cy = -1;
-int xpos[4] = {4, 48, 92, 136};
-int ypos[4] = {4, 48, 92, 136};
-String btns[4][4] = {{"7", "8", "9", "/"}, {"4", "5", "6", "*"}, {"1", "2", "3", "-"}, {"0", ".", "=", "+"}};
 String num = "";
 int deb = 0;
 int n = 0;
@@ -84,13 +93,21 @@ int touch_timeout = time_out_reset;
 
 //Austen Code
 
-
+bool unitC = false;
+bool bsettings2 = false;
+int tempScale = 257;
 int PIN8 = 8;
-float tempatureF;
+float tempature;
 float ethanol;
 int nEthanol;
 String ethanolDisplay = "null";
 String tempatureDisplay = "null";
+String sprite0 = "X";
+String sprite1;
+String sprite2;
+String sprite3;
+String sprite4;
+
 String xDisp;
 String yDisp;
 String ptDisp;
@@ -99,13 +116,6 @@ int64_t curTime;
 int64_t prevTime;
 int bl;
 
-//colors
-unsigned short col1 = 0x39C7;
-unsigned short col2 = 0x2945;
-unsigned short col3 = TFT_ORANGE;
-unsigned short col4 = TFT_SILVER;
-unsigned short cls[4][4] = {{col1, col1, col1, col2}, {col1, col1, col1, col2}, {col1, col1, col1, col2}, {col1, col2, col2, col2}};
-unsigned short tcls[4][4] = {{col4, col4, col4, col3}, {col4, col4, col4, col3}, {col4, col4, col4, col3}, {col4, col3, col3, col3}};
 
 //declare inturrupts
 void ICACHE_RAM_ATTR falling();
@@ -115,143 +125,287 @@ volatile int64_t pulse_width = 0;
 volatile int64_t prev_time = 0;
 volatile int64_t pulse_time = 0;
 
-void barGraph(int start_X, int start_Y, int wide, int high, int signalIn, int signalMax) {
-  int spacing;
-  int barWidth;
-  int barHeight;
-  int signalScale;
-  //set start location
-  //set Height and Length of Graph
-  //sprite.drawRoundRect(100, 5, 220, 40, 8, TFT_GREEN); // X, Y, W, H, Radius, Color
-  sprite.drawRoundRect(start_X, start_Y, wide, high, (high / 20), TFT_GREEN);
-  
-/////////////////////////////////////////////////////////////
-//Refactor this to be a 0-100 bar graph scaled per pixel 0-100. 
-//each color line should be unique to create a rainbow. 
-
-
-  //calcualte number of bars and width between
-  //total width 240, / 12 = 20, 20/5 = 2 spacing
-  barWidth = int(wide / 16) ;
-  spacing = int(barWidth / 5);
-  barHeight = int(high - (spacing * 2));
-  signalScale = map(signalIn, 0, signalMax, 0, 9) ;
-  if (signalScale > 9) {
-    signalScale = 9;
-  }
-  for (int i = 0 ; i < signalScale ; i++) {
-    if (i == 0) {
-      sprite.fillRoundRect((start_X + (spacing)), (start_Y + (spacing )), barWidth, barHeight, (spacing ), TFT_GREEN);
-    }
-    else {
-      sprite.fillRoundRect((start_X + spacing +(spacing * i)) + ( barWidth * i), (start_Y + (spacing )), barWidth, barHeight, (spacing ), TFT_GREEN);
-    }
-  }
+void drawAll() {
+  drawSlider();
+  drawHeader();
+  draw();
+  drawSettings();
+  drawFooter();
 }
+void drawHeader() {
+  header.fillSprite(TFT_BLACK);
+  //header.loadFont(fontM);
+  header.loadFont(Hemi30);
+  //add switch for custom colors.
+  header.setTextColor(TFT_SILVER, TFT_BLACK);
 
-void draw()
-{
-
-  sprite.fillSprite(TFT_BLACK);
-  sprite.fillRoundRect(20, 30, 10, 120, 4, TFT_SILVER);
-  // if X touch is less than 60 adjust the left slider based on touch position.
-  if (touchX < 60 and touchX > 1) {
-    nEthanol = map(touchY, 0, 180, 0, 180);
-    sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 16, TFT_RED);
-    sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
-    //Sets last known left hand touch button.
-    blLastY2 = touchY;
-  }
-  else { // keep slider circle at last know positon.
-    sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 16, TFT_RED);
-    sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 12, TFT_SILVER);
-
-  }
-
-  //set alignment of text to top right.
-  sprite.setTextDatum(0);
-  sprite.loadFont(fontH);
-
-  switch (nEthanol) {
-    //switch (map(touchX,0,640,0,180)){
-    case 0 ... 16:
-      sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-      ethanolDisplay = "E " + String(nEthanol) + "%";
+  switch (screenNum) {
+    case 0:
+      xDisp = ("Ethanol Content     Fuel Temp  ");
       break;
-    case 17 ... 59:
-      sprite.setTextColor(TFT_YELLOW, TFT_BLACK);
-      ethanolDisplay = "E " + String(nEthanol) + "%";
-      break;
-    case 60 ... 100:
-      sprite.setTextColor(TFT_DARKGREEN, TFT_BLACK);
-      ethanolDisplay = "E " + String(nEthanol) + "%";
-      break;
-    case 101 ... 150:
-      if (curTime >= 10000000) {
-        sprite.setTextColor(TFT_RED, TFT_BLACK);
-        ethanolDisplay = "E BAD";
-      }
-      else {
-        sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-        ethanolDisplay = "eINIT";
-      }
+    case 1:
+      xDisp = (" SETTINGS    ");
       break;
     default:
-      sprite.setTextColor(TFT_BLUE, TFT_BLACK);
-      ethanolDisplay = "invld";
+      screenNum = 0;
+      break;
   }
-  sprite.drawString(ethanolDisplay, 80, 45);
- // barGraph(80, 2, 220, 40, nEthanol, 100);///////////////////////////////////////////////////
-  sprite.unloadFont();
-  tempatureDisplay = String((tempatureF), 0) + "*" + "F";
-  sprite.setTextDatum(0);
-  sprite.loadFont(fontH);
-  sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-  sprite.drawString(tempatureDisplay, 350, 45);
+  header.drawString((xDisp), 0, 5);
+  header.unloadFont();
 
-  sprite.unloadFont();
+  lcd_PushColors_rotated_90(0, 0, 520, 40, (uint16_t*)header.getPointer()); //Set X position at 0, Y at 0, Set size x 520, y45
 
-  sprite.loadFont(fontM);
-  sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-  xDisp = ("      Ethanol Content                Fuel Temperature  ");
-  //xDisp = ("Touch X: " + String(touchX) + "  ");
-  //yDisp = ("Touch Y: " + String(touchY) + " " + "tHeld: " + touch_held);
-   sprite.drawString((xDisp + yDisp), 50, 8);
-  ptDisp = ("Screen Num: " + String(screenNum)) + "                AUDI B9 S5 ");// + String(touchXbuff[0]) + ", " + String(touchXbuff[1]));
-  // ptDisp = ("Pulse Time: " + String(pulse_time) + "  ");
-  // pwDisp = ("Pulse Width: " + String(pulse_width));// + "  " + "Backlight: " + bl);
-  sprite.drawString((ptDisp + pwDisp), 80, 135);
-  sprite.unloadFont();
+}
+void drawFooter() {
+
+  footer.fillSprite(TFT_BLACK);
+  footer.setTextDatum(0);
+  footer.loadFont(Hemi30);
+  //footer.loadFont(fontM);
+  //add switch for custom colors.
+  footer.setTextColor(TFT_SILVER, TFT_BLACK);
+
+  switch (screenNum) {
+    case 0:
+      ptDisp = "AUDI B9 S5    Austen Naeve";
+      pwDisp = "";
+      break;
+    case 1:
+      ptDisp = ("PT: " + String(pulse_time) + "  ");
+      pwDisp = ("PW: " + String(pulse_width) + "  " + "BL: " + bl);
+      break;
+    default:
+      screenNum = 0;
+      break;
+  }
+  footer.drawString((ptDisp + pwDisp), 0, 5);
+  footer.unloadFont();
 
 
-  //sprite.loadFont(fontM);
-  //sprite.setTextColor(TFT_BLACK,TFT_SILVER);
-  sprite.fillRoundRect(600, 30, 10, 120, 4, TFT_SILVER);
-  if (touchX > 600) {
-    bl = map(touchY, 5, 180, 255, 5 );
+  lcd_PushColors_rotated_90(0, 140, 520, 40, (uint16_t*)footer.getPointer()); //Set X position at 0, Y at 0, Set size x 520, y45
+
+}
+void drawSettings()
+{
+  settings.fillSprite(TFT_BLACK);
+  //Create vertical slider bar for backlight control.
+
+  settings.fillRoundRect(5, 5, 50, 50, 5, TFT_SILVER);
+  settings.drawRoundRect(5, 65, 50, 50, 5, TFT_SILVER);
+  settings.fillRoundRect(5, 125, 50, 50, 5, TFT_SILVER);
+
+  settings.setTextDatum(4);
+  settings.loadFont(fontT);
+  settings.setTextColor(TFT_BLACK, TFT_SILVER);
+  settings.drawString(">", 30, 30);
+  settings.drawString("<", 30, 150);
+  settings.unloadFont();
+
+  settings.setTextDatum(4);
+  settings.loadFont(fontT);
+  settings.setTextColor(TFT_SILVER, TFT_BLACK);
+  settings.drawString(String(screenNum), 30, 90);
+  settings.unloadFont();
+
+  if (touchX > 580) { // Top Right Arrow Selected
+    if (touchY > 1 and touchY < 60) {
+      screenNum++;
+      delay(500);
+    }
+    else if (touchY > 61 and touchY < 120) {
+      if (configMenu == 0) {
+        configMenu = 1;
+        delay(500);
+      }
+      else if (configMenu == 1) {
+        configMenu = 0;
+        delay(500);
+      }
+    }
+    else if (touchY > 121 and touchY < 180) {
+      if (screenNum > 0) {
+        screenNum--;
+      }
+      else {
+        screenNum = 1;
+      }
+      delay(500);
+    }
+  }
+
+  touchX = 0;
+  touchY = 0;
+
+  lcd_PushColors_rotated_90(580, 0, 60, 180, (uint16_t*)settings.getPointer());
+
+}
+
+void drawSlider()
+{
+  slider.fillSprite(TFT_BLACK);
+  //Create vertical slider bar for backlight control.
+  slider.fillRoundRect(15, 30, 10, 120, 4, TFT_SILVER);
+  if (touchX > 520 and touchX < 580) {
+    bl = map(touchY, 5, 175, 255, 2 ); //map touch position to backlight value.
     analogWriteResolution(8);
     analogWrite(TFT_BL, bl);
-    sprite.fillCircle(605, map(touchY, 0, 180, 10, 170), 16, TFT_BLUE);
-    sprite.fillCircle(605, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
+    slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 16, TFT_BLUE);
+    slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
     blLastY = touchY;
   }
   else {
 
-    sprite.fillCircle(605, map(blLastY, 0, 180, 10, 170), 16, TFT_BLUE);
-    sprite.fillCircle(605, map(blLastY, 0, 180, 10, 170), 12, TFT_SILVER);
+    slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 16, TFT_BLUE);
+    slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 12, TFT_SILVER);
 
   }
-
-
-  //sprite.drawString("+",610,30,1);
-  // sprite.unloadFont();
-
-  //sprite.pushImage(604,158,30,20,yt); // SENDS SPrite to LCD yt.h header image to send youtube logo
-  lcd_PushColors_rotated_90(0, 0, 640, 180, (uint16_t*)sprite.getPointer());
+  lcd_PushColors_rotated_90(520, 0, 60, 180, (uint16_t*)slider.getPointer());
 
 }
+void draw()
+{
 
+  sprite.fillSprite(TFT_BLACK);
+  switch (screenNum) {
+    case 0://////////////////////////////////////////////// Page 0 Ethanol Display
+      //Code for emulating Ethanol content with slider
+      // sprite.fillRoundRect(20, 30, 10, 120, 4, TFT_SILVER);
+      // if X touch is less than 60 adjust the left slider based on touch position.
+      // if (touchX < 60 and touchX > 1) {
+      // nEthanol = map(touchY, 0, 180, 0, 180);
+      //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 16, TFT_RED);
+      //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
+      //Sets last known left hand touch button.
+      //  blLastY2 = touchY;
+      //}
+      // else { // keep slider circle at last know positon.
+      //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 16, TFT_RED);
+      //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 12, TFT_SILVER);
 
+      //}
+
+      //set alignment of text to top right.
+      sprite.setTextDatum(0);
+      sprite.loadFont(Hemi90);
+      //sprite.loadFont(fontH);
+
+      // Change color and text based on Ethanon Content.
+      switch (nEthanol) {
+        //switch (map(touchX,0,640,0,180)){
+        case 0 ... 16:
+          sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+          ethanolDisplay = "E" + String(nEthanol) + "%";
+          break;
+        case 17 ... 59:
+          sprite.setTextColor(TFT_YELLOW, TFT_BLACK);
+          ethanolDisplay = "E" + String(nEthanol) + "%";
+          break;
+        case 60 ... 100:
+          sprite.setTextColor(TFT_DARKGREEN, TFT_BLACK);
+          ethanolDisplay = "E" + String(nEthanol) + "%";
+          break;
+        case 101 ... 150: // if ethanol conent sensor is reading 180-190 hz it means Ethanold is contaminated. after calcualtions that would read 130-140% ethanol.
+          if (curTime >= 10000000) {
+            sprite.setTextColor(TFT_RED, TFT_BLACK);
+            ethanolDisplay = "E BAD";
+          }
+          else {
+            sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+            ethanolDisplay = "eINIT";
+          }
+          break;
+        default: // Anything over 200hz[150%] would be invalid.
+          sprite.setTextColor(TFT_BLUE, TFT_BLACK);
+          ethanolDisplay = "invld";
+          break;
+      }
+      sprite.drawString(ethanolDisplay, 0, 10);
+      sprite.unloadFont();
+      if (unitC == true) {
+        tempatureDisplay = String((tempature), 0) + "°" + "C";
+      }
+      else {
+        tempatureDisplay = String((tempature), 0) + "°" + "F";
+      }
+      sprite.setTextDatum(0);
+      //sprite.loadFont(fontH);
+      sprite.loadFont(Hemi90);
+      sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+      sprite.drawString(tempatureDisplay, 250, 10);
+      sprite.unloadFont();
+      break;
+    case 1://///////////////////////////////////////Page 1 Settings
+      //sprite.fillRoundRect(250,30,100,10,4, TFT_SILVER);
+      //setup horizontal slider to change colors.
+      sprite.setTextDatum(0);
+      sprite.loadFont(Hemi30);
+      //sprite.loadFont(fontM);
+      sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+      sprite1 = ("Celsius");
+      sprite.drawString((sprite1), 65, 10);
+      sprite2 = ("Settings2");
+      sprite.drawString((sprite2), 65, 59);
+      sprite.unloadFont();
+      sprite.drawRoundRect(2, 3, 45, 45, 7, TFT_SILVER);// draw Checkbox 1
+      sprite.drawRoundRect(2, 52, 45, 45, 7, TFT_SILVER);//Draw checkbox 2
+      if (unitC == true) {
+        sprite.setTextDatum(4);
+        sprite.loadFont(fontT);
+        sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+        sprite.drawString((sprite0), 25, 30);
+        sprite.unloadFont();
+      }
+      if (bsettings2 == true) {
+        sprite.setTextDatum(4);
+        sprite.loadFont(fontT);
+        sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+        sprite.drawString((sprite0), 25, 79);
+        sprite.unloadFont();
+      }
+      if (touchX > 2 and touchX < 200) {
+        if (touchY > 42 and touchY < 87) {
+          if (unitC == true) {
+            unitC = false;
+            delay(200);
+          }
+          else {
+            unitC = true;
+            sprite.setTextDatum(4);
+            sprite.loadFont(fontT);
+            sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+            sprite.drawString((sprite0), 25, 30);
+            sprite.unloadFont();
+            delay(500);
+          }
+          touchY = 0;
+          touchX = 0;
+        }
+        if (touchY > 91 and touchY < 136) {
+
+          if (bsettings2 == true) {
+            bsettings2 = false;
+            delay(200);
+          }
+          else {
+            bsettings2 = true;
+            sprite.setTextDatum(4);
+            sprite.loadFont(fontT);
+            sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+            sprite.drawString((sprite0), 25, 79);
+            sprite.unloadFont();
+            delay(500);
+          }
+        }
+      }
+      break;
+    default:
+      screenNum = 0;
+      break;
+  }
+  //sprite.pushImage(604,158,30,20,yt); // SENDS SPrite to LCD yt.h header image to send youtube logo
+  lcd_PushColors_rotated_90(0, 40, 520, 100, (uint16_t*)sprite.getPointer()); //Set X position at 0, Y at 45, Set size x 520, y90
+
+}
 
 void setup() {
 
@@ -259,21 +413,21 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(PIN8), &falling, FALLING);  // when PIN goes LOW, call falling()
 
   pinMode(TOUCH_INT, INPUT_PULLUP);
-  sprite.createSprite(640, 180);    // full screen landscape sprite in psram Width then Height. Area where sprite can be created.
+  sprite.createSprite(520, 100);    // full screen landscape sprite in psram Width then Height. Area where sprite can be created.
   sprite.setSwapBytes(1);
+  slider.createSprite(60, 180);
+  slider.setSwapBytes(1);
+  settings.createSprite(60, 180);
+  settings.setSwapBytes(1);
+  footer.createSprite(520, 40);
+  footer.setSwapBytes(1);
+  header.createSprite(520, 40);
+  header.setSwapBytes(1);
 
-  // comment out if using variable brightness
-  //pinMode(TFT_BL, OUTPUT);
-  //digitalWrite(TFT_BL, HIGH);
-
-
-  // if using esp32 3.0.0-alpha3 then you can use the following 2 lines to adjust the backlight brightness
-  //ledcAttach(TFT_BL, 10000, 8);// pin, pwm freq, resolution in bits
-  //ledcWrite(TFT_BL, 30);// pin, pulse width (a.k.a brightness 0-255)
-  //bl = map(touchX,0,640,1,255);
+  // initialize full brightness.
   analogWriteResolution(8);
   analogWrite(TFT_BL, 200);
-
+  blLastY = 30;
   //ini touch screen
   pinMode(TOUCH_RES, OUTPUT);
   digitalWrite(TOUCH_RES, HIGH); delay(2);
@@ -283,7 +437,7 @@ void setup() {
 
   //init display
   axs15231_init();
-  draw();
+  drawAll();
   prevTime = esp_timer_get_time();
   curTime = esp_timer_get_time();
 }
@@ -329,41 +483,7 @@ void getTouch()
   ty = map(pointY, 180, 0, 0, 180);
   touchX = tx;
   touchY = ty;
-  if (touch_held == true) { // return;       // Check if touch is already being held, if so then check for swipe direction
-    switch (k) {
-      case 0:
-        touchXbuff[0] = touchX;
-        k = 1;
-        break;
-      case 1:
-        touchXbuff[1] = touchX;
-        k = 2;
-        break;
-      case 2:
 
-        break;
-      default:
-        k = 0;
-        break;
-    }
-  }
-
-
-  for (int i = 0; i < 4; i++)       // Determine which button (if any) is being touched. Uses 4x4 array with fixed positions to return i position for both column and row.
-  { if (tx > xpos[i] && tx < xpos[i] + 44)
-      cx = i;
-    if (ty > ypos[i] && ty < ypos[i] + 44)
-      cy = i;
-  }
-
-  if (tx >= 590 && tx <= 640 && ty >= 0 && ty <= 50) // Clear number buffer and operation if clear button is pressed
-  {
-    num = "";
-    numBuf = 0;
-    operation = 0;
-    cx = -1;
-    cy = -1;
-  }
 }
 
 void loop() {
@@ -372,7 +492,7 @@ void loop() {
   {
     n++;
     getTouch();
-    draw();
+    drawAll();
     touch_held = true;
     touch_timeout = time_out_reset;
   }
@@ -385,49 +505,50 @@ void loop() {
       touch_held = false;
       touch_timeout = time_out_reset;
     }
-    if (((touchXbuff[0] + 30) < touchXbuff[1]) and (k == 2)) {
-      if (screenNum == 0) {
-        screenNum = 5;
-         delay(500);
-      }
-      else {
-        screenNum--;
-         delay(500);
-      }
-      k = 0;
-      touchXbuff[0] = 0;
-      touchXbuff[1] = 0;
-    }
-    else if ((touchXbuff[0] > (touchXbuff[1] + 30)) and (k == 2)) {
-      if (screenNum == 5) {
-        screenNum = 0;
-        delay(500);
-      }
-      else {
-        screenNum++;
-         delay(500);
-      }
-      k = 0;
-      touchXbuff[0] = 0;
-      touchXbuff[1] = 0;
-    }
-    else if (k == 2) {
-      k = 0;
-      touchXbuff[0] = 0;
-      touchXbuff[1] = 0;
-    }
+
   }
-  if (screenNum != prevScreenNum) {
-    draw();
+  // if pulling down from the top of the screen enable Config Menu
+  if (((touchYbuff[0] + 40) < touchYbuff[1]) and (j == 2)) {
+    configMenu = 1;
+    j = 0;
+    touchYbuff[0] = 0;
+    touchYbuff[1] = 0;
+  }
+  else if ((touchYbuff[0] > (touchYbuff[1] + 40)) and (j == 2)) {
+    configMenu = 0;
+    j = 0;
+    touchYbuff[0] = 0;
+    touchYbuff[1] = 0;
+  }
+  else if (j == 2) { //reset buffer values if touch are too close.
+    j = 0;
+    touchYbuff[0] = 0;
+    touchYbuff[1] = 0;
   }
 
-  tempatureF = map(pulse_width, 1000, 5000, -40, 257);
+  //Check if New screen, then redraw
+  if (screenNum != prevScreenNum) {
+    drawAll();
+  }
+  //convert Temp data into C or F
+  if (unitC == true) {
+    tempScale = 125;//upper limit in C
+  }
+  else {
+    tempScale = 257;//upper limit in F
+  }
+  //Mapp temp value from pulse_width. 1ms - 5ms = -40 to 125c, or -40 to 257f
+  tempature = map(pulse_width, 1000, 5000, -40, tempScale);
+  //calc number of pulses per seconds, subtract 50, 50hz = 0% Ethanol, 150hz = 100% Ethanold
   ethanol = ((1000000 / pulse_time) - 50);
+  //Round value to reduce gitter ***** May need to add some filtering
   nEthanol = round(ethanol);
+  //Get current time
   curTime = esp_timer_get_time();
+  // Redraw screen every 2 seconds
   if (curTime >= (prevTime + 2000000)) {
     prevTime = curTime;
-    draw();
+    drawAll();
   }
 
 }
