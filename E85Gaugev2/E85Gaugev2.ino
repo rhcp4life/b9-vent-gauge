@@ -39,15 +39,19 @@
 #include <TFT_eSPI.h> // library 
 #include <Wire.h>
 #include "pins_config.h"
-#include "fontM.h"
-#include "fontH.h"
-#include "fontS.h"
-#include "fontT.h"
-#include "yt.h"
+//#include "fontM.h"
+//#include "fontH.h"
+//#include "fontS.h"
+//#include "fontT.h"
+//#include "yt.h"
+#include "brightness.h"
 #include "Hemi90.h"
 #include "Hemi30.h"
 #include "Arduino.h"
+#include "Audi.h"
+#include "Preferences.h"
 
+Preferences preferences;
 
 //#include <Adafruit_GFX.h>
 // For bitmap encoding: use Image2lcd, 16bit true colour, MSB First, RGB565, don't include head data, be sure to set max image size, save as .h file.
@@ -56,10 +60,12 @@
 TFT_eSPI tft = TFT_eSPI(); // Constructer
 //Body of Code Displaying Data. Starting at Y45
 TFT_eSprite sprite = TFT_eSprite(&tft); //sprite Image to be diplsayed
+TFT_eSprite startup = TFT_eSprite(&tft); //sprite Image to be diplsayed
+//TFT_eSprite testPush = TFT_eSprite(&tft); //sprite Image to be diplsayed
 //Create headder above Sprite Body.
-TFT_eSprite header = TFT_eSprite(&tft); //Top Left Starting at 0,0 Max X 520, Y 45
-TFT_eSprite footer = TFT_eSprite(&tft); //Bottom Left Starting at 0,135 Max X 520, Y 180
-TFT_eSprite slider = TFT_eSprite(&tft);// Right Slider 60wide Starting at 520X Full Height
+TFT_eSprite header = TFT_eSprite(&tft); //Top Left Starting at 0,0 Max X 580, Y 40
+TFT_eSprite footer = TFT_eSprite(&tft); //Bottom Left Starting at 0,140 Max X 580, Y 180
+//TFT_eSprite slider = TFT_eSprite(&tft);// Right Slider 60wide Starting at 520X Full Height
 TFT_eSprite settings = TFT_eSprite(&tft);// Far Right Menu 60 wide Starting at 580X Full Height
 //Create
 uint8_t ALS_ADDRESS = 0x3B;
@@ -79,6 +85,7 @@ int configMenu = 0;
 int screenNum = 0;
 int prevScreenNum = 0;
 int blLastY = 30;
+int blIndicator;
 int blLastY2 = 30;
 int cx = -1;
 int cy = -1;
@@ -107,14 +114,18 @@ String sprite1;
 String sprite2;
 String sprite3;
 String sprite4;
-
+String tempString;
+String headerRight;
 String xDisp;
+String xDisp2;
 String yDisp;
 String ptDisp;
 String pwDisp;
+String sBL;
 int64_t curTime;
 int64_t prevTime;
 int bl;
+
 
 
 //declare inturrupts
@@ -126,7 +137,7 @@ volatile int64_t prev_time = 0;
 volatile int64_t pulse_time = 0;
 
 void drawAll() {
-  drawSlider();
+  //drawSlider();
   drawHeader();
   draw();
   drawSettings();
@@ -137,23 +148,28 @@ void drawHeader() {
   //header.loadFont(fontM);
   header.loadFont(Hemi30);
   //add switch for custom colors.
-  header.setTextColor(TFT_SILVER, TFT_BLACK);
+  header.setTextColor(TFT_WHITE, TFT_BLACK);
 
   switch (screenNum) {
     case 0:
-      xDisp = ("Ethanol Content     Fuel Temp  ");
+      xDisp = ("Ethanol Content");
+      xDisp2 = ("Fuel Temp");
       break;
     case 1:
       xDisp = (" SETTINGS    ");
+      xDisp2 = ("");
+      //headerRight = "Back";
       break;
     default:
       screenNum = 0;
       break;
   }
   header.drawString((xDisp), 0, 5);
+  header.drawString((xDisp2), 0, 280);
+  //header.drawString((headerRight), 480, 5);
   header.unloadFont();
 
-  lcd_PushColors_rotated_90(0, 0, 520, 40, (uint16_t*)header.getPointer()); //Set X position at 0, Y at 0, Set size x 520, y45
+  lcd_PushColors_rotated_90(0, 0, 580, 40, (uint16_t*)header.getPointer()); //Set X position at 0, Y at 0, Set size x 580, y40
 
 }
 void drawFooter() {
@@ -163,26 +179,47 @@ void drawFooter() {
   footer.loadFont(Hemi30);
   //footer.loadFont(fontM);
   //add switch for custom colors.
-  footer.setTextColor(TFT_SILVER, TFT_BLACK);
+  footer.setTextColor(TFT_WHITE, TFT_BLACK);
 
   switch (screenNum) {
     case 0:
-      ptDisp = "AUDI B9 S5    Austen Naeve";
-      pwDisp = "";
-      break;
+      {
+        //ptDisp = "AUDI B9 S5    Austen Naeve";
+        //pwDisp = "";
+        int barWidth = 230;
+        int barWidth2 = 230;
+        footer.drawRoundRect(2, 2, barWidth, 36, 4, TFT_WHITE);
+        footer.drawRoundRect(282, 2, barWidth2, 36, 4, TFT_WHITE);
+        //int bar = map(nEthanol,0,85,0,(barWidth-10));
+        int test = 63;
+        int test2 = 153;
+        int bar = map(test, 0, 85, 0, (barWidth - 10));
+        int bar2 = map(test2, -40, 257, 0, (barWidth2 - 10));
+        footer.fillRoundRect(5, 5, bar, 30, 4, TFT_GREEN);
+        footer.fillRoundRect(285, 5, bar2, 30, 4, TFT_BLUE);
+        //footer.fillRectHGradient(5,5,bar,30,TFT_BLACK,TFT_GREEN);
+        //sBL = "";
+        //footer.drawString((ptDisp + pwDisp), 0, 5);
+        //footer.unloadFont();
+
+
+        break;
+      }
     case 1:
       ptDisp = ("PT: " + String(pulse_time) + "  ");
-      pwDisp = ("PW: " + String(pulse_width) + "  " + "BL: " + bl);
+      pwDisp = ("PW: " + String(pulse_width));
+      //sBL = ("Light");
+      footer.drawString((ptDisp + pwDisp), 0, 5);
+      footer.unloadFont();
+
       break;
     default:
       screenNum = 0;
       break;
   }
-  footer.drawString((ptDisp + pwDisp), 0, 5);
-  footer.unloadFont();
 
 
-  lcd_PushColors_rotated_90(0, 140, 520, 40, (uint16_t*)footer.getPointer()); //Set X position at 0, Y at 0, Set size x 520, y45
+  lcd_PushColors_rotated_90(0, 140, 580, 40, (uint16_t*)footer.getPointer()); //Set X position at 0, Y at 140, Set size x 580, y40
 
 }
 void drawSettings()
@@ -190,21 +227,26 @@ void drawSettings()
   settings.fillSprite(TFT_BLACK);
   //Create vertical slider bar for backlight control.
 
-  settings.fillRoundRect(5, 5, 50, 50, 5, TFT_SILVER);
-  settings.drawRoundRect(5, 65, 50, 50, 5, TFT_SILVER);
-  settings.fillRoundRect(5, 125, 50, 50, 5, TFT_SILVER);
+  settings.drawRoundRect(5, 5, 50, 50, 5, TFT_WHITE);
+  settings.drawRoundRect(5, 65, 50, 50, 5, TFT_WHITE);
+  settings.drawRoundRect(5, 125, 50, 50, 5, TFT_WHITE);
 
   settings.setTextDatum(4);
-  settings.loadFont(fontT);
-  settings.setTextColor(TFT_BLACK, TFT_SILVER);
-  settings.drawString(">", 30, 30);
-  settings.drawString("<", 30, 150);
+  //settings.loadFont(fontT);
+  settings.loadFont(Hemi30);
+  settings.setTextColor(TFT_WHITE, TFT_BLACK);
+  //settings.drawString(">", 30, 31);
+  settings.drawString("+", 30, 31);
+
+  // settings.drawString("<", 30, 151);
+  settings.drawString("-", 30, 151);
   settings.unloadFont();
 
   settings.setTextDatum(4);
-  settings.loadFont(fontT);
-  settings.setTextColor(TFT_SILVER, TFT_BLACK);
-  settings.drawString(String(screenNum), 30, 90);
+  //settings.loadFont(fontT);
+  settings.loadFont(Hemi30);
+  settings.setTextColor(TFT_WHITE, TFT_BLACK);
+  settings.drawString(String(screenNum), 30, 91);
   settings.unloadFont();
 
   if (touchX > 580) { // Top Right Arrow Selected
@@ -240,26 +282,52 @@ void drawSettings()
 
 }
 
-void drawSlider()
-{
+//remove slider and place brightness code into Settings
+/*void drawSlider()
+  {
   slider.fillSprite(TFT_BLACK);
   //Create vertical slider bar for backlight control.
-  slider.fillRoundRect(15, 30, 10, 120, 4, TFT_SILVER);
+  slider.fillRoundRect(15, 30, 10, 120, 4, TFT_WHITE);
   if (touchX > 520 and touchX < 580) {
     bl = map(touchY, 5, 175, 255, 2 ); //map touch position to backlight value.
     analogWriteResolution(8);
     analogWrite(TFT_BL, bl);
     slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 16, TFT_BLUE);
-    slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
+    slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 12, TFT_WHITE);
     blLastY = touchY;
   }
   else {
 
     slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 16, TFT_BLUE);
-    slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 12, TFT_SILVER);
+    slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 12, TFT_WHITE);
 
   }
   lcd_PushColors_rotated_90(520, 0, 60, 180, (uint16_t*)slider.getPointer());
+
+  }
+*/
+void drawAudi()
+{
+  //for (int x=0; x < 640; x++) {
+
+  startup.fillSprite(TFT_BLACK);
+  // testPush.fillSprite(TFT_BLACK);
+  startup.pushImage(0, 0, 640, 180, AudiSport);
+
+  //test pushing sprite into another sprite.
+  //Sets Black as transparent layer
+
+
+  //tempString = "Created By Austen Naeve";
+  //testPush.drawRightString(String(tempString), 0, 0, 6);
+  //testPush.pushToSprite(&startup, x, 0, TFT_BLACK);
+  //startup.pushSprite(0,0);
+  lcd_PushColors_rotated_90(0, 0, 640, 180, (uint16_t*)startup.getPointer()); //Set X position at 0, Y at 0, Set size x 640, y180
+  //  lcd_PushColors_rotated_90(120, 0, 640, 60, (uint16_t*)testPush.getPointer()); //Set X position at 0, Y at 0, Set size x 640, y180
+  delay(2000);
+
+  //}
+
 
 }
 void draw()
@@ -269,18 +337,18 @@ void draw()
   switch (screenNum) {
     case 0://////////////////////////////////////////////// Page 0 Ethanol Display
       //Code for emulating Ethanol content with slider
-      // sprite.fillRoundRect(20, 30, 10, 120, 4, TFT_SILVER);
+      // sprite.fillRoundRect(20, 30, 10, 120, 4, TFT_WHITE);
       // if X touch is less than 60 adjust the left slider based on touch position.
       // if (touchX < 60 and touchX > 1) {
       // nEthanol = map(touchY, 0, 180, 0, 180);
       //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 16, TFT_RED);
-      //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 12, TFT_SILVER);
+      //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 12, TFT_WHITE);
       //Sets last known left hand touch button.
       //  blLastY2 = touchY;
       //}
       // else { // keep slider circle at last know positon.
       //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 16, TFT_RED);
-      //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 12, TFT_SILVER);
+      //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 12, TFT_WHITE);
 
       //}
 
@@ -293,7 +361,7 @@ void draw()
       switch (nEthanol) {
         //switch (map(touchX,0,640,0,180)){
         case 0 ... 16:
-          sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+          sprite.setTextColor(TFT_WHITE, TFT_BLACK);
           ethanolDisplay = "E" + String(nEthanol) + "%";
           break;
         case 17 ... 59:
@@ -310,7 +378,7 @@ void draw()
             ethanolDisplay = "E BAD";
           }
           else {
-            sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+            sprite.setTextColor(TFT_WHITE, TFT_BLACK);
             ethanolDisplay = "eINIT";
           }
           break;
@@ -330,40 +398,51 @@ void draw()
       sprite.setTextDatum(0);
       //sprite.loadFont(fontH);
       sprite.loadFont(Hemi90);
-      sprite.setTextColor(TFT_SILVER, TFT_BLACK);
-      sprite.drawString(tempatureDisplay, 250, 10);
+      sprite.setTextColor(TFT_WHITE, TFT_BLACK);
+      sprite.drawString(tempatureDisplay, 280, 10);
       sprite.unloadFont();
       break;
+
     case 1://///////////////////////////////////////Page 1 Settings
-      //sprite.fillRoundRect(250,30,100,10,4, TFT_SILVER);
-      //setup horizontal slider to change colors.
+      //10
+      sprite.fillRectHGradient(250, 10, 100, 20, TFT_WHITE, TFT_RED);
+      sprite.fillRectHGradient(350, 10, 100, 20, TFT_RED, TFT_BLACK);
+      //10
+      sprite.fillRectHGradient(250, 40, 100, 20, TFT_WHITE, TFT_GREEN);
+      sprite.fillRectHGradient(350, 40, 100, 20, TFT_GREEN, TFT_BLACK);
+      //10
+      sprite.fillRectHGradient(250, 70, 100, 20, TFT_WHITE, TFT_BLUE);
+      sprite.fillRectHGradient(350, 70, 100, 20, TFT_BLUE, TFT_BLACK);
+      //10
       sprite.setTextDatum(0);
       sprite.loadFont(Hemi30);
       //sprite.loadFont(fontM);
-      sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+      sprite.setTextColor(TFT_WHITE, TFT_BLACK);
       sprite1 = ("Celsius");
       sprite.drawString((sprite1), 65, 10);
       sprite2 = ("Settings2");
       sprite.drawString((sprite2), 65, 59);
       sprite.unloadFont();
-      sprite.drawRoundRect(2, 3, 45, 45, 7, TFT_SILVER);// draw Checkbox 1
-      sprite.drawRoundRect(2, 52, 45, 45, 7, TFT_SILVER);//Draw checkbox 2
-      if (unitC == true) {
+      sprite.drawRoundRect(2, 3, 45, 45, 7, TFT_WHITE);// draw Checkbox 1
+      sprite.drawRoundRect(2, 52, 45, 45, 7, TFT_WHITE);//Draw checkbox 2
+      if (unitC == true) { // if Checkbox for Unit Celsius is pressed.
         sprite.setTextDatum(4);
-        sprite.loadFont(fontT);
-        sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+        //sprite.loadFont(fontT);
+        sprite.loadFont(Hemi30);
+        sprite.setTextColor(TFT_WHITE, TFT_BLACK);
         sprite.drawString((sprite0), 25, 30);
         sprite.unloadFont();
       }
       if (bsettings2 == true) {
         sprite.setTextDatum(4);
-        sprite.loadFont(fontT);
-        sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+        //sprite.loadFont(fontT);
+        sprite.loadFont(Hemi30);
+        sprite.setTextColor(TFT_WHITE, TFT_BLACK);
         sprite.drawString((sprite0), 25, 79);
         sprite.unloadFont();
       }
       if (touchX > 2 and touchX < 200) {
-        if (touchY > 42 and touchY < 87) {
+        if (touchY > 42 and touchY < 87) { // check if check box Celsius has been pressed.
           if (unitC == true) {
             unitC = false;
             delay(200);
@@ -371,8 +450,9 @@ void draw()
           else {
             unitC = true;
             sprite.setTextDatum(4);
-            sprite.loadFont(fontT);
-            sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+            //sprite.loadFont(fontT);
+            sprite.loadFont(Hemi30);
+            sprite.setTextColor(TFT_WHITE, TFT_BLACK);
             sprite.drawString((sprite0), 25, 30);
             sprite.unloadFont();
             delay(500);
@@ -380,7 +460,7 @@ void draw()
           touchY = 0;
           touchX = 0;
         }
-        if (touchY > 91 and touchY < 136) {
+        if (touchY > 91 and touchY < 136) { // check if check box Settings2  has been pressed.
 
           if (bsettings2 == true) {
             bsettings2 = false;
@@ -389,45 +469,107 @@ void draw()
           else {
             bsettings2 = true;
             sprite.setTextDatum(4);
-            sprite.loadFont(fontT);
-            sprite.setTextColor(TFT_SILVER, TFT_BLACK);
+            //sprite.loadFont(fontT);
+            sprite.loadFont(Hemi30);
+            sprite.setTextColor(TFT_WHITE, TFT_BLACK);
             sprite.drawString((sprite0), 25, 79);
             sprite.unloadFont();
             delay(500);
           }
         }
       }
+      // set bounding box for brightness display
+      //sprite.drawSmoothCircle(520, 50, 48, TFT_WHITE, TFT_BLACK);
+      sprite.drawSmoothCircle(520, 50, 25, TFT_WHITE, TFT_BLACK);
+      //draw center of circle with Backlight icon
+      //sprite.fillCircle(520, 50, 18, TFT_WHITE);
+      //sprite.pushImage(508, 38, 25, 25, brightness);
+      //sprite.drawString(String(blIndicator), 520, 55);
+
+      blIndicator = map(bl, 1, 255, 0, 2);
+
+      //draw back drop of arc circles
+      for (int i = 0; i < 10; i++) {
+        sprite.drawSmoothArc(520, 50, 45, 32, (36 * i), ((i + 1) * 36) - 33, TFT_WHITE, TFT_BLACK);
+        //sprite.drawSmoothArc(520, 50, 40, 5, 0, 360, TFT_DARKGREY, TFT_BLACK);
+      }
+      for (int i = 0; i < blIndicator; i++) {
+        sprite.drawSmoothArc(520, 50, 18, 0, (180 * i), ((i + 1) * 180) - 0, TFT_WHITE, TFT_BLACK);
+        // sprite.drawString(String(blIndicator),520,55);
+        //sprite.drawSmoothArc(520, 50, 40, 25, 0, ((i + 1) * 36) - 0, TFT_WHITE, TFT_BLACK);
+      }
+      if ((touchX > 480 and touchX < 580) and (touchY > 41 and touchY < 139)) {
+        if (bl >= 254) {
+          bl = 11;
+          sprite.fillCircle(520, 50, 21, TFT_BLACK);
+
+          //for (int i = 0; i < 10; i++) {
+          // sprite.drawSmoothArc(520, 50, 40, 25, (36 * i), ((i + 1) * 36) - 0, TFT_DARKGREY, TFT_BLACK);
+          //sprite.drawSmoothArc(520, 50, 40, 5, 0, 360, TFT_DARKGREY, TFT_BLACK);
+          // }
+        }
+        else {
+          bl = bl + 122;
+        }
+        touchX = 0;
+        touchY = 0;
+        blIndicator = map(bl, 1, 255, 0, 2);
+        //blIndicator = map(bl, 25, 250, 1, 10);
+        analogWriteResolution(8);
+        analogWrite(TFT_BL, bl);
+        for (int i = 0; i < blIndicator; i++) {
+          sprite.drawSmoothArc(520, 50, 18, 0, (180 * i), ((i + 1) * 180) - 0, TFT_WHITE, TFT_BLACK);
+          // sprite.drawSmoothArc(520, 50, 40, 25, 0, ((i + 1) * 36) - 0, TFT_WHITE, TFT_BLACK);
+          //sprite.setTextDatum(4);
+          //sprite.loadFont(Hemi30);
+          //sprite.setTextColor(TFT_WHITE, TFT_BLACK);
+          //sprite.drawString(String(blIndicator), 520, 55);
+
+        }
+
+        delay (150);
+        //draw back light of arc circles
+
+
+      }
+
       break;
     default:
       screenNum = 0;
       break;
   }
   //sprite.pushImage(604,158,30,20,yt); // SENDS SPrite to LCD yt.h header image to send youtube logo
-  lcd_PushColors_rotated_90(0, 40, 520, 100, (uint16_t*)sprite.getPointer()); //Set X position at 0, Y at 45, Set size x 520, y90
+  lcd_PushColors_rotated_90(0, 40, 580, 100, (uint16_t*)sprite.getPointer()); //Set X position at 0, Y at 40, Set size x 580, y100
 
 }
 
 void setup() {
+  preferences.begin("mySettings", false);
 
   pinMode(PIN8, INPUT);
   attachInterrupt(digitalPinToInterrupt(PIN8), &falling, FALLING);  // when PIN goes LOW, call falling()
 
   pinMode(TOUCH_INT, INPUT_PULLUP);
-  sprite.createSprite(520, 100);    // full screen landscape sprite in psram Width then Height. Area where sprite can be created.
+  startup.createSprite(640, 180);    // full screen landscape sprite in psram Width then Height. Area where sprite can be created.
+  startup.setSwapBytes(1);
+
+
+
+  sprite.createSprite(580, 100);    // full screen landscape sprite in psram Width then Height. Area where sprite can be created.
   sprite.setSwapBytes(1);
-  slider.createSprite(60, 180);
-  slider.setSwapBytes(1);
+  // slider.createSprite(60, 180);
+  // slider.setSwapBytes(1);
   settings.createSprite(60, 180);
   settings.setSwapBytes(1);
-  footer.createSprite(520, 40);
+  footer.createSprite(580, 40);
   footer.setSwapBytes(1);
-  header.createSprite(520, 40);
+  header.createSprite(580, 40);
   header.setSwapBytes(1);
 
   // initialize full brightness.
   analogWriteResolution(8);
-  analogWrite(TFT_BL, 200);
-  blLastY = 30;
+  bl = 255;
+  analogWrite(TFT_BL, bl);
   //ini touch screen
   pinMode(TOUCH_RES, OUTPUT);
   digitalWrite(TOUCH_RES, HIGH); delay(2);
@@ -437,7 +579,7 @@ void setup() {
 
   //init display
   axs15231_init();
-  drawAll();
+  drawAudi();
   prevTime = esp_timer_get_time();
   curTime = esp_timer_get_time();
 }
@@ -540,7 +682,8 @@ void loop() {
   //Mapp temp value from pulse_width. 1ms - 5ms = -40 to 125c, or -40 to 257f
   tempature = map(pulse_width, 1000, 5000, -40, tempScale);
   //calc number of pulses per seconds, subtract 50, 50hz = 0% Ethanol, 150hz = 100% Ethanold
-  ethanol = ((1000000 / pulse_time) - 50);
+  if (pulse_time != 0)
+    ethanol = ((1000000 / pulse_time) - 50);
   //Round value to reduce gitter ***** May need to add some filtering
   nEthanol = round(ethanol);
   //Get current time
