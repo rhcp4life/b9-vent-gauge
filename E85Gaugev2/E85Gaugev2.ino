@@ -192,9 +192,10 @@ void drawFooter() {
         footer.drawRoundRect(282, 2, barWidth2, 36, 4, TFT_WHITE);
         //int bar = map(nEthanol,0,85,0,(barWidth-10));
         int test = 63;
-        int test2 = 153;
+        int test2 = 122;
         int bar = map(test, 0, 85, 0, (barWidth - 10));
-        int bar2 = map(test2, -40, 257, 0, (barWidth2 - 10));
+        if (unitC==false) int bar2 = map(test2, -40, 257, 0, (barWidth2 - 10));
+        else  int bar2 = map(test2, -40, 125, 0, (barWidth2 - 10));
         footer.fillRoundRect(5, 5, bar, 30, 4, TFT_GREEN);
         footer.fillRoundRect(285, 5, bar2, 30, 4, TFT_BLUE);
         //footer.fillRectHGradient(5,5,bar,30,TFT_BLACK,TFT_GREEN);
