@@ -67,10 +67,24 @@ A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for 
 | — | **Expandable Braided Sleeving (Black)** | Protective abrasion sleeve over the harness | [Amazon](https://link.amazon/B0flIroDV) |
 | — | **Heat Shrink Butt Connectors** | Weatherproof crimp splices for wiring connections | [Amazon](https://link.amazon/B0dMTLLMZ) |
 | — | **Ring Terminal(s) & Heat-Shrink Tubing** | For chassis GND connection and sealing solder/crimp joints | — |
-| — | **Fuel Line Hardware** | AN-6 / OEM quick-disconnect fittings & fuel-rated hose/adapter as required for your car's fuel feed/return line | — |
 | 1 | **30-Pin Header Cable** | Breakout cable for the T-Display-S3-Long expansion header (`3.3V`, `GND`, `GPIO8`) | [Amazon](https://link.amazon/B09hWE7mP) |
 | 1 | **Mounting Enclosure / Bracket** *(optional)* | Custom 3D-printed left-hand vent pod ([`3d Files/LeftHandVent v17.step`](3d%20Files/LeftHandVent%20v17.step)) | — |
 | 1 | **PETG Black 3D Print Filament** *(optional)* | Heat-resistant filament for printing the enclosure (avoid PLA for car interiors) | [Amazon](https://link.amazon/B0bSxssKJ) |
+
+*Note: No extra fuel hose is required — the straight and 90° quick-disconnect fittings tap the sensor directly into the existing return fuel line.*
+
+### Tools Needed
+
+| Tool | Purpose | Link |
+|---|---|---|
+| **Knipex Ear Clamp Pliers (German made)** | Properly crimping Oetiker stepless ear clamps on the fuel line fittings | [Amazon](https://link.amazon/B0bURxyHJ) |
+| **Wire Stripper / Crimper** | Stripping 20 AWG wire and crimping heat-shrink butt connectors & ring terminals | — |
+| **Heat Gun** | Sealing heat-shrink butt connectors and tubing | — |
+| **Multimeter** | Verifying switched +12V fuse tap, chassis ground, and 3.3V/5V rails before first power-up | — |
+| **Soldering Iron & Solder** *(optional)* | Soldering `R1` pull-up resistor between `3.3V` and `GPIO8` (and header taps) | — |
+| **Fuel Line Disconnect / Hose Cutter** | Cleanly separating/tapping into the existing return fuel line | — |
+| **USB-C Data Cable** | Flashing firmware from your PC to the Lilygo T-Display-S3-Long | — |
+| **Plastic Trim Removal Tools & Socket Set** | Removing dash/vent trim and accessing the fuse box & chassis ground | — |
 
 ---
 
