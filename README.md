@@ -198,6 +198,12 @@ Contributions, forks, and pull requests are welcome!
 
 ---
 
+## Credits
+
+- Based on the Lilygo T-Display-S3-Long `TFT_eSPI` sprite-mode display driver and example code by **[nikthefix](https://github.com/nikthefix/Lilygo_Support_T_Display_S3_Long_TFT_eSPI_Volos-nikthefix)**.
+
+---
+
 ## License
 
 This project's code, schematic, and 3D model are open source under the [MIT License](LICENSE). Any included Audi / Audi Sport brand imagery in `Audi.h` is provided solely as an optional splash-screen example and remains the trademark/property of AUDI AG.
