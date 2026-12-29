@@ -61,15 +61,15 @@ A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for 
 | 1 | **12V-to-5V DC-DC Buck Converter** | Automotive step-down module with **USB-C output**, rated ≥ 2A continuous (3A preferred) | [Amazon](https://link.amazon/B08wmqciG) |
 | 1 | **Add-a-Fuse Tap Kit** | Matches your vehicle's fuse box (Mini / Low-Profile Mini / ATC) + **2A–5A fuse** | [Amazon](https://link.amazon/B04SyCmlM) |
 | 1 | **Pull-up Resistor (`R1`)** | **560 Ω, 1/4 W** from resistor kit (sketched as 550/560 Ω; 1 kΩ–4.7 kΩ also works if `GPIO8` isn't loaded) | [Amazon](https://link.amazon/B0hDJoDAz) |
-| 1 | **Short USB-C Power Cable** | Right-angle low-profile USB-C cable recommended for dash mounting | — |
+| 1 | **Short USB-C Power Cable** | Straight flexible or flat-ribbon USB-C cable (port exits straight out the back inside the vent pod) | — |
 | — | **20 AWG 3-Conductor Wire** | Primary sensor harness run (red / black / white or shielded 3-core) | [Amazon](https://link.amazon/B0gOPe8oH) |
 | — | **Tesa Tape** | Automotive harness cloth tape for wrapping interior/engine-bay loom | [Amazon](https://link.amazon/B0jhPkFBM) |
 | — | **Expandable Braided Sleeving (Black)** | Protective abrasion sleeve over the harness | [Amazon](https://link.amazon/B0flIroDV) |
 | — | **Heat Shrink Butt Connectors** | Weatherproof crimp splices for wiring connections | [Amazon](https://link.amazon/B0dMTLLMZ) |
 | — | **Ring Terminal(s) & Heat-Shrink Tubing** | For chassis GND connection and sealing solder/crimp joints | — |
 | 1 | **30-Pin Header Cable** | Breakout cable for the T-Display-S3-Long expansion header (`3.3V`, `GND`, `GPIO8`) | [Amazon](https://link.amazon/B09hWE7mP) |
-| 1 | **Mounting Enclosure / Bracket** *(optional)* | Custom 3D-printed left-hand vent pod ([`3d Files/LeftHandVent v17.step`](3d%20Files/LeftHandVent%20v17.step)) | — |
-| 1 | **PETG Black 3D Print Filament** *(optional)* | Heat-resistant filament for printing the enclosure (avoid PLA for car interiors) | [Amazon](https://link.amazon/B0bSxssKJ) |
+| 1 | **Mounting Enclosure / Bracket** | Required for full install — 3D-printed left-hand vent pod ([`3d Files/LeftHandVent v17.step`](3d%20Files/LeftHandVent%20v17.step)) | — |
+| 1 | **PETG Black 3D Print Filament** | Heat-resistant filament for printing the enclosure (avoid PLA for car interiors) | [Amazon](https://link.amazon/B0bSxssKJ) |
 
 *Note: No extra fuel hose is required — the straight and 90° quick-disconnect fittings tap the sensor directly into the existing return fuel line.*
 
