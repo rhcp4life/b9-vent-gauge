@@ -1,6 +1,6 @@
-# Lilygo T-Display-S3-Long E85 Gauge
+# b9-vent-gauge (Lilygo T-Display-S3-Long E85 Gauge)
 
-An open-source, standalone **single-page** E85 Ethanol Content & Fuel Temperature display for Audi (B9 S5 / 3.0T) using a **Lilygo T-Display-S3-Long** (640×180 QSPI touchscreen) and a Continental/GM-style 3-pin flex fuel sensor.
+An open-source, independent DIY **single-page** E85 Ethanol Content & Fuel Temperature vent gauge for B9 platforms (Audi B9 S4 / S5 / RS5 3.0T & 2.9T) using a **Lilygo T-Display-S3-Long** (640×180 QSPI touchscreen) and a Continental/GM-style 3-pin flex fuel sensor. *(Not affiliated with P3 Gauges or AUDI AG.)*
 
 ![Installed E85 Gauge Main Screen](photos/mainScreen.jpg)
 
@@ -97,7 +97,7 @@ An open-source, standalone **single-page** E85 Ethanol Content & Fuel Temperatur
 
 ### Installation Reference
 
-- **[P3 Gauge & GM Ethanol Sensor Install Video (YouTube)](https://www.youtube.com/watch?v=jhhMuyeOeE8&t=571s)** — Great physical walkthrough of tapping the GM flex-fuel sensor into the fuel line and routing the harness into the cabin (similar install to this open-source build).
+- **[Third-Party P3 Gauge & GM Ethanol Sensor Install Video (YouTube)](https://www.youtube.com/watch?v=jhhMuyeOeE8&t=571s)** — Unrelated commercial-gauge video shared strictly as a physical reference for tapping the GM flex-fuel sensor into the fuel line and routing the harness into the cabin.
 
 ---
 
