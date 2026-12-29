@@ -61,7 +61,7 @@ An open-source, independent DIY **single-page** E85 Ethanol Content & Fuel Tempe
 
 | Qty | Part | Spec / Notes | Link |
 |---:|---|---|---|
-| 1 | **Lilygo T-Display-S3-Long** | ESP32-S3, 16MB Flash, 8MB OPI PSRAM, AXS15231B 640×180 touch QSPI display | [Amazon](https://link.amazon/B0c2yHIrU)) |
+| 1 | **Lilygo T-Display-S3-Long** | ESP32-S3, 16MB Flash, 8MB OPI PSRAM, AXS15231B 640×180 touch QSPI display | [Amazon](https://link.amazon/B0c2yHIrU) |
 | 1 | **E85 Flex Fuel Sensor** | Continental / GM 3-pin style (50–150 Hz ethanol, 1–5 ms temp) | [Amazon](https://link.amazon/B0gOkS89I) |
 | 1 | **GM Sensor Connector (3-Pin Pigtail)** | Delphi GT 150 3-way pigtail: `A` Red (+12V), `B` Black (GND), `C` White (Signal) | [Amazon](https://link.amazon/B0fcPCKeJ) |
 | 1 | **Straight Fuel Line Connector** | Quick-disconnect fuel line fitting for sensor | [Amazon](https://link.amazon/B0jfBpaS5) |
