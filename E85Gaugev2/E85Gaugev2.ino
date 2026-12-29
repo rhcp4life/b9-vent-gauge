@@ -1,9 +1,9 @@
 /*
   For Lilygo T-Display-S3-Long
-  nikthefix - 20th Dec 2023
+  Pulled form   nikthefix - 20th Dec 2023
   Modified driver code and example sketch using TFT_eSPI in 'sprite only mode'
 
-  Calculator GUI and implementation by Volos Projects
+  E85 Display for AUDI
 
   Versions:
   TFT_eSPI 2.5.34 - latest at time of writing
@@ -49,9 +49,10 @@
 #include "Hemi30.h"
 #include "Arduino.h"
 #include "Audi.h"
-#include "Preferences.h"
+#include "034motorsport_logo_medium.h"
+//#include "Preferences.h"
 
-Preferences preferences;
+//Preferences preferences;
 
 //#include <Adafruit_GFX.h>
 // For bitmap encoding: use Image2lcd, 16bit true colour, MSB First, RGB565, don't include head data, be sure to set max image size, save as .h file.
@@ -100,15 +101,19 @@ int touch_timeout = time_out_reset;
 
 //Austen Code
 
-bool unitC = false;
-bool bsettings2 = false;
+bool unitC;
+bool bsettings2;
+bool doesExist;
+bool doesExist2;
 int tempScale = 257;
 int PIN8 = 8;
-float tempature;
+float Temperature;
 float ethanol;
+float scaledEthanol;
 int nEthanol;
+int nTemperature;
 String ethanolDisplay = "null";
-String tempatureDisplay = "null";
+String TemperatureDisplay = "null";
 String sprite0 = "X";
 String sprite1;
 String sprite2;
@@ -153,19 +158,23 @@ void drawHeader() {
   switch (screenNum) {
     case 0:
       xDisp = ("Ethanol Content");
-      xDisp2 = ("Fuel Temp");
+      xDisp2 = ("Fuel Temperature");
       break;
     case 1:
-      xDisp = (" SETTINGS    ");
+      xDisp = (" SETTINGS    " );
       xDisp2 = ("");
       //headerRight = "Back";
       break;
+    case 2:
+      xDisp = (" PlayGround    " );
+      xDisp2 = (" by Austen Naeve");
+      break;
     default:
-      screenNum = 0;
+      //screenNum = 0;
       break;
   }
   header.drawString((xDisp), 0, 5);
-  header.drawString((xDisp2), 0, 280);
+  header.drawString((xDisp2), 280, 5);
   //header.drawString((headerRight), 480, 5);
   header.unloadFont();
 
@@ -184,26 +193,76 @@ void drawFooter() {
   switch (screenNum) {
     case 0:
       {
-        //ptDisp = "AUDI B9 S5    Austen Naeve";
-        //pwDisp = "";
-        int barWidth = 230;
-        int barWidth2 = 230;
+        int barWidth = 240;
+        int barWidth2 = 240;
         footer.drawRoundRect(2, 2, barWidth, 36, 4, TFT_WHITE);
+        //footer.drawFastHLine(2,39,barWidth, TFT_WHITE);
         footer.drawRoundRect(282, 2, barWidth2, 36, 4, TFT_WHITE);
-        //int bar = map(nEthanol,0,85,0,(barWidth-10));
-        int test = 63;
-        int test2 = 122;
-        int bar = map(test, 0, 85, 0, (barWidth - 10));
-        if (unitC==false) int bar2 = map(test2, -40, 257, 0, (barWidth2 - 10));
-        else  int bar2 = map(test2, -40, 125, 0, (barWidth2 - 10));
-        footer.fillRoundRect(5, 5, bar, 30, 4, TFT_GREEN);
-        footer.fillRoundRect(285, 5, bar2, 30, 4, TFT_BLUE);
-        //footer.fillRectHGradient(5,5,bar,30,TFT_BLACK,TFT_GREEN);
-        //sBL = "";
-        //footer.drawString((ptDisp + pwDisp), 0, 5);
-        //footer.unloadFont();
-
-
+        //int test = 48;
+        //int test2 = 123;
+        int bar = map(nEthanol, 0, 85, 0, (barWidth - 10));
+        int bar2 = map(nTemperature, -40, tempScale, 0, (barWidth2 - 10));
+        //int bar = map(test, 0, 85, 0, (barWidth - 10));
+        //int bar2 = map(test2, -40, tempScale, 0, (barWidth2 - 10));
+        switch (nEthanol){
+        //switch (bar){
+        case 0 ... 20:
+        footer.fillRectHGradient(5, 5, bar, 30,TFT_BLACK, TFT_WHITE);
+        break;
+        case 21 ... 59:
+        footer.fillRectHGradient(5, 5, bar, 30,TFT_BLACK, TFT_RED);
+        break;
+        case 60 ... 100: 
+        footer.fillRectHGradient(5, 5, bar, 30,TFT_BLACK, TFT_GREEN);
+        break;
+        default: 
+        footer.fillRectHGradient(5, 5, bar, 30,TFT_BLACK, TFT_PURPLE);
+        break;
+        
+        }
+       
+        //draw Halfway, start and end Tick mark
+       // footer.drawWedgeLine((2+(barWidth/2)),2,(2+(barWidth/2)),40,1,2,TFT_WHITE);
+       // footer.drawWedgeLine(2,2,2,40,1,2,TFT_WHITE);
+       // footer.drawWedgeLine((2+barWidth),2,(2+barWidth),40,1,2,TFT_WHITE);
+       footer.drawFastVLine((2+(barWidth/2)), 10, 20, TFT_WHITE);
+       //footer.drawFastVLine(2, 10, 20, TFT_WHITE);
+       //footer.drawFastVLine((2+barWidth), 10, 20, TFT_WHITE);
+        // draw 1/4 and 3/4 Tick mark
+       // footer.drawWedgeLine((2+((barWidth/4)*1)),20,(2+((barWidth/4)*1)),40,1,2,TFT_WHITE);
+        //footer.drawWedgeLine((2+((barWidth/4)*3)),20,(2+((barWidth/4)*3)),40,1,2,TFT_WHITE);
+        footer.drawFastVLine((2+((barWidth/4)*1)), 10, 20, TFT_WHITE);
+        footer.drawFastVLine((2+((barWidth/4)*3)), 10, 20, TFT_WHITE);
+        // draw 1/8 and 3/8, 5/8, 7/8 Tick mark
+        //footer.drawFastVLine((2+((barWidth/8)*1)), 2, 36, TFT_WHITE);
+       // footer.drawFastVLine((2+((barWidth/8)*3)), 2, 36, TFT_WHITE);
+       // footer.drawFastVLine((2+((barWidth/8)*5)), 2, 36, TFT_WHITE);
+        //footer.drawFastVLine((2+((barWidth/8)*7)), 2, 36, TFT_WHITE);
+        //footer.drawWedgeLine((2+((barWidth/8)*1)),30,(2+((barWidth/8)*1)),40,1,2,TFT_WHITE);
+        //footer.drawWedgeLine((2+((barWidth/8)*3)),30,(2+((barWidth/8)*3)),40,1,2,TFT_WHITE);
+        //footer.drawWedgeLine((2+((barWidth/8)*5)),30,(2+((barWidth/8)*5)),40,1,2,TFT_WHITE);
+        //footer.drawWedgeLine((2+((barWidth/8)*7)),30,(2+((barWidth/8)*7)),40,1,2,TFT_WHITE);
+        
+       switch (nTemperature){
+       // switch (bar2){
+          case -40 ... 32:
+          footer.fillRectHGradient(285,5,bar2,30,TFT_BLACK,TFT_BLUE);
+          break;
+          case 33 ... 150:
+          footer.fillRectHGradient(285,5,bar2,30,TFT_BLACK,TFT_GREEN);
+          break;
+          case 151 ... 257:
+          footer.fillRectHGradient(285,5,bar2,30,TFT_BLACK,TFT_RED);
+          break;
+          default:
+          footer.fillRectHGradient(285,5,bar2,30,TFT_BLACK,TFT_WHITE);
+          break;
+        }
+        //draw Halfway Tick mark
+        footer.drawFastVLine((282+(barWidth2/2)), 10, 20, TFT_WHITE);
+        // draw 1/4 and 3/4 Tick mark
+        footer.drawFastVLine((282+((barWidth2/4)*1)), 10, 20, TFT_WHITE);
+        footer.drawFastVLine((282+((barWidth2/4)*3)), 10, 20, TFT_WHITE);
         break;
       }
     case 1:
@@ -214,8 +273,14 @@ void drawFooter() {
       footer.unloadFont();
 
       break;
+    case 2:
+      ptDisp = ("key1: " + String(doesExist));
+      pwDisp = ("   key2: " + String(doesExist2));
+     footer.drawString((ptDisp + pwDisp), 0, 5);
+      footer.unloadFont();
+      break;
     default:
-      screenNum = 0;
+      //screenNum = 0;
       break;
   }
 
@@ -226,8 +291,7 @@ void drawFooter() {
 void drawSettings()
 {
   settings.fillSprite(TFT_BLACK);
-  //Create vertical slider bar for backlight control.
-
+  //create check boxes for Page Up, Page Number, and Page Down. 
   settings.drawRoundRect(5, 5, 50, 50, 5, TFT_WHITE);
   settings.drawRoundRect(5, 65, 50, 50, 5, TFT_WHITE);
   settings.drawRoundRect(5, 125, 50, 50, 5, TFT_WHITE);
@@ -250,29 +314,21 @@ void drawSettings()
   settings.drawString(String(screenNum), 30, 91);
   settings.unloadFont();
 
-  if (touchX > 580) { // Top Right Arrow Selected
-    if (touchY > 1 and touchY < 60) {
+  if (touchX > 580) { 
+    if (touchY > 1 and touchY < 60) {// Top Right Arrow Selected (+)
       screenNum++;
-      delay(500);
+      if (screenNum > 2) screenNum = 0; 
+      delay(300);
     }
-    else if (touchY > 61 and touchY < 120) {
-      if (configMenu == 0) {
-        configMenu = 1;
-        delay(500);
-      }
-      else if (configMenu == 1) {
-        configMenu = 0;
-        delay(500);
-      }
-    }
-    else if (touchY > 121 and touchY < 180) {
+ 
+    else if (touchY > 121 and touchY < 180) { // Top Right Arrow Selected (-)
       if (screenNum > 0) {
         screenNum--;
       }
       else {
-        screenNum = 1;
+        screenNum = 2;
       }
-      delay(500);
+      delay(300);
     }
   }
 
@@ -283,36 +339,15 @@ void drawSettings()
 
 }
 
-//remove slider and place brightness code into Settings
-/*void drawSlider()
-  {
-  slider.fillSprite(TFT_BLACK);
-  //Create vertical slider bar for backlight control.
-  slider.fillRoundRect(15, 30, 10, 120, 4, TFT_WHITE);
-  if (touchX > 520 and touchX < 580) {
-    bl = map(touchY, 5, 175, 255, 2 ); //map touch position to backlight value.
-    analogWriteResolution(8);
-    analogWrite(TFT_BL, bl);
-    slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 16, TFT_BLUE);
-    slider.fillCircle(20, map(touchY, 0, 180, 10, 170), 12, TFT_WHITE);
-    blLastY = touchY;
-  }
-  else {
 
-    slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 16, TFT_BLUE);
-    slider.fillCircle(20, map(blLastY, 0, 180, 10, 170), 12, TFT_WHITE);
-
-  }
-  lcd_PushColors_rotated_90(520, 0, 60, 180, (uint16_t*)slider.getPointer());
-
-  }
-*/
-void drawAudi()
+void drawSplash()
 {
   //for (int x=0; x < 640; x++) {
 
   startup.fillSprite(TFT_BLACK);
   // testPush.fillSprite(TFT_BLACK);
+  
+  //startup.pushImage(0, 0, 618, 110, _034motor);
   startup.pushImage(0, 0, 640, 180, AudiSport);
 
   //test pushing sprite into another sprite.
@@ -337,22 +372,6 @@ void draw()
   sprite.fillSprite(TFT_BLACK);
   switch (screenNum) {
     case 0://////////////////////////////////////////////// Page 0 Ethanol Display
-      //Code for emulating Ethanol content with slider
-      // sprite.fillRoundRect(20, 30, 10, 120, 4, TFT_WHITE);
-      // if X touch is less than 60 adjust the left slider based on touch position.
-      // if (touchX < 60 and touchX > 1) {
-      // nEthanol = map(touchY, 0, 180, 0, 180);
-      //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 16, TFT_RED);
-      //  sprite.fillCircle(25, map(touchY, 0, 180, 10, 170), 12, TFT_WHITE);
-      //Sets last known left hand touch button.
-      //  blLastY2 = touchY;
-      //}
-      // else { // keep slider circle at last know positon.
-      //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 16, TFT_RED);
-      //   sprite.fillCircle(25, map(blLastY2, 0, 180, 10, 170), 12, TFT_WHITE);
-
-      //}
-
       //set alignment of text to top right.
       sprite.setTextDatum(0);
       sprite.loadFont(Hemi90);
@@ -361,21 +380,21 @@ void draw()
       // Change color and text based on Ethanon Content.
       switch (nEthanol) {
         //switch (map(touchX,0,640,0,180)){
-        case 0 ... 16:
+        case 0 ... 20:
           sprite.setTextColor(TFT_WHITE, TFT_BLACK);
           ethanolDisplay = "E" + String(nEthanol) + "%";
           break;
-        case 17 ... 59:
-          sprite.setTextColor(TFT_YELLOW, TFT_BLACK);
+        case 21 ... 59:
+          sprite.setTextColor(TFT_RED, TFT_BLACK);
           ethanolDisplay = "E" + String(nEthanol) + "%";
           break;
         case 60 ... 100:
-          sprite.setTextColor(TFT_DARKGREEN, TFT_BLACK);
+          sprite.setTextColor(TFT_GREEN, TFT_BLACK);
           ethanolDisplay = "E" + String(nEthanol) + "%";
           break;
         case 101 ... 150: // if ethanol conent sensor is reading 180-190 hz it means Ethanold is contaminated. after calcualtions that would read 130-140% ethanol.
           if (curTime >= 10000000) {
-            sprite.setTextColor(TFT_RED, TFT_BLACK);
+            sprite.setTextColor(TFT_PURPLE, TFT_BLACK);
             ethanolDisplay = "E BAD";
           }
           else {
@@ -391,72 +410,78 @@ void draw()
       sprite.drawString(ethanolDisplay, 0, 10);
       sprite.unloadFont();
       if (unitC == true) {
-        tempatureDisplay = String((tempature), 0) + "°" + "C";
+        TemperatureDisplay = String((nTemperature)) + "°" + "C";
+        sprite.setTextDatum(0);
+        //sprite.loadFont(fontH);
+        sprite.loadFont(Hemi90);
+        sprite.setTextColor(TFT_WHITE, TFT_BLACK);
+        sprite.drawString(TemperatureDisplay, 280, 10);
+        sprite.unloadFont();
       }
       else {
-        tempatureDisplay = String((tempature), 0) + "°" + "F";
+        TemperatureDisplay = String((nTemperature)) + "°" + "F";
+        switch (nTemperature) {
+          case -40 ...32: 
+            sprite.setTextDatum(0);
+            //sprite.loadFont(fontH);
+            sprite.loadFont(Hemi90);
+            sprite.setTextColor(TFT_BLUE, TFT_BLACK);
+            sprite.drawString(TemperatureDisplay, 280, 10);
+            sprite.unloadFont();
+            break;
+          case 33 ... 150: 
+            sprite.setTextDatum(0);
+            //sprite.loadFont(fontH);
+            sprite.loadFont(Hemi90);
+            sprite.setTextColor(TFT_GREEN, TFT_BLACK);
+            sprite.drawString(TemperatureDisplay, 280, 10);
+            sprite.unloadFont();
+            break;
+          case 151 ... 257: 
+            sprite.setTextDatum(0);
+            //sprite.loadFont(fontH);
+            sprite.loadFont(Hemi90);
+            sprite.setTextColor(TFT_RED, TFT_BLACK);
+            sprite.drawString(TemperatureDisplay, 280, 10);
+            sprite.unloadFont();
+            break;
+          default:
+            sprite.setTextDatum(0);
+            //sprite.loadFont(fontH);
+            sprite.loadFont(Hemi90);
+            sprite.setTextColor(TFT_WHITE, TFT_BLACK);
+            sprite.drawString(TemperatureDisplay, 280, 10);
+            sprite.unloadFont();
+            break;
+        }
+      
+      
       }
-      sprite.setTextDatum(0);
-      //sprite.loadFont(fontH);
-      sprite.loadFont(Hemi90);
-      sprite.setTextColor(TFT_WHITE, TFT_BLACK);
-      sprite.drawString(tempatureDisplay, 280, 10);
-      sprite.unloadFont();
+      
       break;
 
     case 1://///////////////////////////////////////Page 1 Settings
-      //10
-      sprite.fillRectHGradient(250, 10, 100, 20, TFT_WHITE, TFT_RED);
-      sprite.fillRectHGradient(350, 10, 100, 20, TFT_RED, TFT_BLACK);
-      //10
-      sprite.fillRectHGradient(250, 40, 100, 20, TFT_WHITE, TFT_GREEN);
-      sprite.fillRectHGradient(350, 40, 100, 20, TFT_GREEN, TFT_BLACK);
-      //10
-      sprite.fillRectHGradient(250, 70, 100, 20, TFT_WHITE, TFT_BLUE);
-      sprite.fillRectHGradient(350, 70, 100, 20, TFT_BLUE, TFT_BLACK);
-      //10
+      
       sprite.setTextDatum(0);
       sprite.loadFont(Hemi30);
       //sprite.loadFont(fontM);
       sprite.setTextColor(TFT_WHITE, TFT_BLACK);
       sprite1 = ("Celsius");
       sprite.drawString((sprite1), 65, 10);
-      sprite2 = ("Settings2");
+      sprite2 = ("Scale Ethanol");
       sprite.drawString((sprite2), 65, 59);
       sprite.unloadFont();
       sprite.drawRoundRect(2, 3, 45, 45, 7, TFT_WHITE);// draw Checkbox 1
       sprite.drawRoundRect(2, 52, 45, 45, 7, TFT_WHITE);//Draw checkbox 2
-      if (unitC == true) { // if Checkbox for Unit Celsius is pressed.
-        sprite.setTextDatum(4);
-        //sprite.loadFont(fontT);
-        sprite.loadFont(Hemi30);
-        sprite.setTextColor(TFT_WHITE, TFT_BLACK);
-        sprite.drawString((sprite0), 25, 30);
-        sprite.unloadFont();
-      }
-      if (bsettings2 == true) {
-        sprite.setTextDatum(4);
-        //sprite.loadFont(fontT);
-        sprite.loadFont(Hemi30);
-        sprite.setTextColor(TFT_WHITE, TFT_BLACK);
-        sprite.drawString((sprite0), 25, 79);
-        sprite.unloadFont();
-      }
+      
       if (touchX > 2 and touchX < 200) {
+        delay(250);
         if (touchY > 42 and touchY < 87) { // check if check box Celsius has been pressed.
           if (unitC == true) {
             unitC = false;
-            delay(200);
           }
           else {
             unitC = true;
-            sprite.setTextDatum(4);
-            //sprite.loadFont(fontT);
-            sprite.loadFont(Hemi30);
-            sprite.setTextColor(TFT_WHITE, TFT_BLACK);
-            sprite.drawString((sprite0), 25, 30);
-            sprite.unloadFont();
-            delay(500);
           }
           touchY = 0;
           touchX = 0;
@@ -465,20 +490,47 @@ void draw()
 
           if (bsettings2 == true) {
             bsettings2 = false;
-            delay(200);
           }
           else {
             bsettings2 = true;
-            sprite.setTextDatum(4);
-            //sprite.loadFont(fontT);
-            sprite.loadFont(Hemi30);
-            sprite.setTextColor(TFT_WHITE, TFT_BLACK);
-            sprite.drawString((sprite0), 25, 79);
             sprite.unloadFont();
-            delay(500);
           }
         }
       }
+     
+      sprite.setTextDatum(4);
+      sprite.loadFont(Hemi30);
+      sprite.setTextColor(TFT_WHITE, TFT_BLACK);
+
+      if (unitC == false) {
+        sprite.drawString("", 25, 30);
+        //delay(300);
+      }
+      else   {
+        sprite.drawString((sprite0), 25, 30);
+        //delay(300);
+      }
+     // preferences.begin("mySettings",false);
+     // preferences.putBool("settings", bsettings2);
+     // preferences.end();
+       if (bsettings2 == false) {
+        //preferences.begin("mySettings",false);
+        //preferences.clear();
+        //preferences.end();
+        sprite.drawString("", 25, 79);
+       // delay(300);
+      }
+      else {
+       // preferences.begin("mySettings",false);
+        //preferences.putBool("unitC", unitC);
+       // preferences.end();
+        sprite.drawString((sprite0), 25, 79);
+       // delay(300);  
+        }
+      
+      sprite.unloadFont();
+      
+      
       // set bounding box for brightness display
       //sprite.drawSmoothCircle(520, 50, 48, TFT_WHITE, TFT_BLACK);
       sprite.drawSmoothCircle(520, 50, 25, TFT_WHITE, TFT_BLACK);
@@ -535,8 +587,21 @@ void draw()
       }
 
       break;
+
+      case 2:
+      //10
+      sprite.fillRectHGradient(300, 10, 50, 20, TFT_WHITE, TFT_RED);
+      sprite.fillRectHGradient(350, 10, 50, 20, TFT_RED, TFT_BLACK);
+      //10
+      sprite.fillRectHGradient(300, 40, 50, 20, TFT_WHITE, TFT_GREEN);
+      sprite.fillRectHGradient(350, 40, 50, 20, TFT_GREEN, TFT_BLACK);
+      //10
+      sprite.fillRectHGradient(300, 70, 50, 20, TFT_WHITE, TFT_BLUE);
+      sprite.fillRectHGradient(350, 70, 50, 20, TFT_BLUE, TFT_BLACK);
+      //10
+      break;
     default:
-      screenNum = 0;
+      //screenNum = 0;
       break;
   }
   //sprite.pushImage(604,158,30,20,yt); // SENDS SPrite to LCD yt.h header image to send youtube logo
@@ -544,9 +609,14 @@ void draw()
 
 }
 
-void setup() {
-  preferences.begin("mySettings", false);
+void setup() {  
+ // preferences.begin("mySettings", false);
 
+ // doesExist = preferences.isKey("unitC");
+ // doesExist2 = preferences.isKey("settings");
+ // if (doesExist == true) preferences.getBool("unitC",unitC);
+ /// if (doesExist2 == true) preferences.getBool("settings",bsettings2);
+ // preferences.end();
   pinMode(PIN8, INPUT);
   attachInterrupt(digitalPinToInterrupt(PIN8), &falling, FALLING);  // when PIN goes LOW, call falling()
 
@@ -580,7 +650,7 @@ void setup() {
 
   //init display
   axs15231_init();
-  drawAudi();
+  drawSplash();
   prevTime = esp_timer_get_time();
   curTime = esp_timer_get_time();
 }
@@ -650,24 +720,7 @@ void loop() {
     }
 
   }
-  // if pulling down from the top of the screen enable Config Menu
-  if (((touchYbuff[0] + 40) < touchYbuff[1]) and (j == 2)) {
-    configMenu = 1;
-    j = 0;
-    touchYbuff[0] = 0;
-    touchYbuff[1] = 0;
-  }
-  else if ((touchYbuff[0] > (touchYbuff[1] + 40)) and (j == 2)) {
-    configMenu = 0;
-    j = 0;
-    touchYbuff[0] = 0;
-    touchYbuff[1] = 0;
-  }
-  else if (j == 2) { //reset buffer values if touch are too close.
-    j = 0;
-    touchYbuff[0] = 0;
-    touchYbuff[1] = 0;
-  }
+  
 
   //Check if New screen, then redraw
   if (screenNum != prevScreenNum) {
@@ -681,15 +734,19 @@ void loop() {
     tempScale = 257;//upper limit in F
   }
   //Mapp temp value from pulse_width. 1ms - 5ms = -40 to 125c, or -40 to 257f
-  tempature = map(pulse_width, 1000, 5000, -40, tempScale);
+  Temperature = map(pulse_width, 1000, 5000, -40, tempScale);
+  nTemperature = round(Temperature);
   //calc number of pulses per seconds, subtract 50, 50hz = 0% Ethanol, 150hz = 100% Ethanold
-  if (pulse_time != 0)
-    ethanol = ((1000000 / pulse_time) - 50);
-  //Round value to reduce gitter ***** May need to add some filtering
-  nEthanol = round(ethanol);
-  //Get current time
-  curTime = esp_timer_get_time();
-  // Redraw screen every 2 seconds
+  if (pulse_time != 0) ethanol = ((1000000 / pulse_time) - 50);
+    // Scale Ethanol Content 3rd order poly 65:65, 68:70, 72:75, 75:80, 78:85, 80:90
+    scaledEthanol = ((0.0001 * pow(ethanol,3)) - (.0095 * pow(ethanol,2)) + (1.2194 * ethanol) - 0.8264 );
+    //Round value to reduce gitter ***** May need to add some filtering
+    if (bsettings2 == true) nEthanol = round(scaledEthanol); 
+    if (bsettings2 == false)  nEthanol = round(ethanol);
+   
+    //Get current time
+    curTime = esp_timer_get_time();
+    // Redraw screen every 2 seconds
   if (curTime >= (prevTime + 2000000)) {
     prevTime = curTime;
     drawAll();
