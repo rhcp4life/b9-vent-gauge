@@ -58,9 +58,9 @@ A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for 
 | 1 | **Straight Fuel Line Connector** | Quick-disconnect fuel line fitting for sensor | [Amazon](https://link.amazon/B0jfBpaS5) |
 | 1 | **90° Fuel Line Connector** | Angled quick-disconnect fuel line fitting for tight routing | [Amazon](https://link.amazon/B069TeAmq) |
 | — | **Oetiker Clamps** | Stepless ear clamps for fuel hose connections | [Amazon](https://link.amazon/B0hhXEnGP) |
-| 1 | **12V-to-5V DC-DC Buck Converter** | Automotive step-down module with **USB-C output**, rated ≥ 2A continuous (3A preferred) | — |
-| 1 | **Add-a-Fuse Tap Kit** | Matches your vehicle's fuse box (Mini / Low-Profile Mini / ATC) + **2A–5A fuse** | — |
-| 1 | **Pull-up Resistor (`R1`)** | **560 Ω, 1/4 W** (standard E24 value; sketched as 550/560 Ω; 1 kΩ–4.7 kΩ also works if `GPIO8` isn't loaded) | — |
+| 1 | **12V-to-5V DC-DC Buck Converter** | Automotive step-down module with **USB-C output**, rated ≥ 2A continuous (3A preferred) | [Amazon](https://link.amazon/B08wmqciG) |
+| 1 | **Add-a-Fuse Tap Kit** | Matches your vehicle's fuse box (Mini / Low-Profile Mini / ATC) + **2A–5A fuse** | [Amazon](https://link.amazon/B04SyCmlM) |
+| 1 | **Pull-up Resistor (`R1`)** | **560 Ω, 1/4 W** from resistor kit (sketched as 550/560 Ω; 1 kΩ–4.7 kΩ also works if `GPIO8` isn't loaded) | [Amazon](https://link.amazon/B0hDJoDAz) |
 | 1 | **Short USB-C Power Cable** | Right-angle low-profile USB-C cable recommended for dash mounting | — |
 | — | **20 AWG 3-Conductor Wire** | Primary sensor harness run (red / black / white or shielded 3-core) | [Amazon](https://link.amazon/B0gOPe8oH) |
 | — | **Tesa Tape** | Automotive harness cloth tape for wrapping interior/engine-bay loom | [Amazon](https://link.amazon/B0jhPkFBM) |
