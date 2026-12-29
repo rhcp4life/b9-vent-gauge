@@ -12,7 +12,8 @@ An open-source, standalone **single-page** E85 Ethanol Content & Fuel Temperatur
 
 ## Features
 
-- **5-second `AudiSport` splash screen** on boot
+- **Stable v1.0** — running in-car for **~2.5 years** (started April 2024)
+- **5-second `AudiSport` splash screen** on boot *(optional — easily disabled by commenting out `drawSplash();` or swapped with your own bitmap; Audi / Audi Sport logos are trademarks of Audi AG and are not covered by the MIT License)*
 - **Single-page live readout** (no extra menus or pages):
   - Large **Ethanol Content** (`E__%`, `eINIT`, `E BAD`, `invld`) in `Hemi90` font
   - Large **Fuel Temperature** (`°F`) in `Hemi90` font
@@ -199,4 +200,4 @@ Contributions, forks, and pull requests are welcome!
 
 ## License
 
-This project is open source under the [MIT License](LICENSE).
+This project's code, schematic, and 3D model are open source under the [MIT License](LICENSE). Any included Audi / Audi Sport brand imagery in `Audi.h` is provided solely as an optional splash-screen example and remains the trademark/property of AUDI AG.
