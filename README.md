@@ -70,7 +70,7 @@ A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for 
 | — | **Fuel Line Hardware** | AN-6 / OEM quick-disconnect fittings & fuel-rated hose/adapter as required for your car's fuel feed/return line | — |
 | 1 | **30-Pin Header Cable** | Breakout cable for the T-Display-S3-Long expansion header (`3.3V`, `GND`, `GPIO8`) | [Amazon](https://link.amazon/B09hWE7mP) |
 | 1 | **Mounting Enclosure / Bracket** *(optional)* | Custom 3D-printed left-hand vent pod ([`3d Files/LeftHandVent v17.step`](3d%20Files/LeftHandVent%20v17.step)) | — |
-| 1 | **PETG Black 3D Print Filament** *(optional)* | Heat-resistant filament for printing the enclosure (avoid PLA for car interiors) | [Amazon](https://link.amazon/B09hWE7mP) |
+| 1 | **PETG Black 3D Print Filament** *(optional)* | Heat-resistant filament for printing the enclosure (avoid PLA for car interiors) | [Amazon](https://link.amazon/B0bSxssKJ) |
 
 ---
 
