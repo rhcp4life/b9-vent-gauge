@@ -86,6 +86,10 @@ A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for 
 | **USB-C Data Cable** | Flashing firmware from your PC to the Lilygo T-Display-S3-Long | — |
 | **Plastic Trim Removal Tools & Socket Set** | Removing dash/vent trim and accessing the fuse box & chassis ground | — |
 
+### Installation Reference
+
+- **[P3 Gauge & GM Ethanol Sensor Install Video (YouTube)](https://www.youtube.com/watch?v=jhhMuyeOeE8&t=571s)** — Great physical walkthrough of tapping the GM flex-fuel sensor into the fuel line and routing the harness into the cabin (similar install to this open-source build).
+
 ---
 
 ## Signal & Display Reference
