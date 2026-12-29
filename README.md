@@ -1,6 +1,14 @@
 # Lilygo T-Display-S3-Long E85 Gauge
 
-A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for Audi (B9 S5 / 3.0T) using a **Lilygo T-Display-S3-Long** (640×180 QSPI touchscreen) and a Continental/GM-style 3-pin flex fuel sensor.
+An open-source, standalone **single-page** E85 Ethanol Content & Fuel Temperature display for Audi (B9 S5 / 3.0T) using a **Lilygo T-Display-S3-Long** (640×180 QSPI touchscreen) and a Continental/GM-style 3-pin flex fuel sensor.
+
+![Installed E85 Gauge Main Screen](photos/mainScreen.jpg)
+
+## Photos
+
+| Boot Splash (5s) | Main Gauge Screen | Engine Bay Sensor Install |
+|---|---|---|
+| ![Audi Sport Splash Screen](photos/splashScreen.jpg) | ![Main Screen](photos/mainScreen.jpg) | ![GM Ethanol Sensor Install](photos/ethenalSensor.jpg) |
 
 ## Features
 
@@ -52,7 +60,7 @@ A standalone **single-page** E85 Ethanol Content & Fuel Temperature display for 
 
 | Qty | Part | Spec / Notes | Link |
 |---:|---|---|---|
-| 1 | **Lilygo T-Display-S3-Long** | ESP32-S3, 16MB Flash, 8MB OPI PSRAM, AXS15231B 640×180 touch QSPI display | [Lilygo](https://lilygo.cc/en-us/products/t-display-s3-long?srsltid=AY6E961xlBnjj2iQHU96V30UJLOgFJ67-Qm-BgJGQortBJ7QCR3lAF7d) |
+| 1 | **Lilygo T-Display-S3-Long** | ESP32-S3, 16MB Flash, 8MB OPI PSRAM, AXS15231B 640×180 touch QSPI display | [Lilygo](https://lilygo.cc/en-us/products/t-display-s3-long) |
 | 1 | **E85 Flex Fuel Sensor** | Continental / GM 3-pin style (50–150 Hz ethanol, 1–5 ms temp) | [Amazon](https://link.amazon/B0gOkS89I) |
 | 1 | **GM Sensor Connector (3-Pin Pigtail)** | Delphi GT 150 3-way pigtail: `A` Red (+12V), `B` Black (GND), `C` White (Signal) | [Amazon](https://link.amazon/B0fcPCKeJ) |
 | 1 | **Straight Fuel Line Connector** | Quick-disconnect fuel line fitting for sensor | [Amazon](https://link.amazon/B0jfBpaS5) |
@@ -177,3 +185,18 @@ arduino-cli upload `
 - **Upload won't start / COM port missing:** Hold **BOOT** (`GPIO0`), tap **RESET**, release **BOOT** to force ESP32-S3 download mode, then upload.
 - **Stuck at `E0%` / `invld`:** Confirm the sensor has switched +12V, a solid chassis ground, and the `560 Ω` pull-up between **3.3V** and **GPIO8**.
 - **Internal display pins** (already configured in [E85Gaugev2/pins_config.h](E85Gaugev2/pins_config.h)): QSPI `CS=12, SCK=17, D0=13, D1=18, D2=21, D3=14, RST=16`, Backlight `BL=1`, Touch `SDA=15, SCL=10, INT=11, RES=16`.
+
+---
+
+## Roadmap / Future Priorities
+
+1. **LIN-bus Brightness Control:** Read the factory Audi dimmer signal over LIN-bus to automatically sync display brightness day and night (replacing the manual Night/Day touch toggle).
+2. **CAN-bus Engine Parameters:** Connect to the vehicle CAN-bus to display live engine telemetry with custom selectable screens.
+
+Contributions, forks, and pull requests are welcome!
+
+---
+
+## License
+
+This project is open source under the [MIT License](LICENSE).
